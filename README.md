@@ -1,0 +1,47 @@
+# RZ Angle
+
+App per telefono dell'incidenzimetro **RZXiao** (Seeed XIAO nRF52840 Sense): la si usa **senza il hub**, collegandosi via **Bluetooth**.
+È una PWA (pagina web installabile) pubblicata su GitHub Pages: **https://rzannori.github.io/RZ_Angle/**
+
+Fa le stesse cose del hub RZ Hub (pagine 12–15 del display):
+- **Goniometro**: mm al bordo d'uscita e gradi, con R modificabile in qualsiasi momento;
+- **Escursioni SX/DX**: zero automatico sulla SX, Registra Max / min, zero DX da portare a 0 col trim, confronto verde/rosso, risultato;
+- **salvataggio** sul telefono e su Google Drive in `RZ Dati / misure / escursioni.csv` (stesso file e formato del hub, più la colonna `uid`);
+- esportazione CSV per Excel, lingue IT/EN/FR, colori come RZ Ballast Archive, parametri della XIAO, guida;
+- **XIAO finta** (demo) per provare l'app senza la scheda.
+
+## Quale browser
+| Telefono | Browser |
+|---|---|
+| Android | **Chrome** (si può installare come app: menu ⋮ → Installa app) |
+| iPhone / iPad | **Bluefy – Web BLE Browser** (gratis, App Store). Safari e Chrome per iPhone **non** hanno il Web Bluetooth. Salvare l'indirizzo nei preferiti di Bluefy. |
+| Computer | Chrome o Edge |
+
+La XIAO accetta **una sola connessione alla volta**: o il hub o il telefono.
+
+## Versioni
+| File | Versione |
+|---|---|
+| `index.html` (tutta l'app) | V1.0 |
+| `sw.js` (offline, `CACHE = rz-angle-v1.0`) | V1.0 |
+| `tests/run.mjs` (prove) | V1.0 |
+
+Storico in `CHANGELOG.md`; ogni rilascio ha un tag `vX.Y`. Il firmware della XIAO e la documentazione del protocollo stanno nel repository **rz-hub** (`firmware/nodi/RZXiao/`, `docs/rzxiao-app.md`).
+
+## Struttura
+- `index.html` — tutta l'app (HTML, stile e un solo script).
+- `manifest.json`, `sw.js`, `icons/` — installazione e funzionamento offline.
+- `tools/csp.py` — **dopo ogni modifica a `index.html`**: `python3 tools/csp.py` (aggiorna l'hash dello script nella Content-Security-Policy, altrimenti l'app resta vuota).
+- `tools/icona/genera.mjs` — rigenera le icone.
+- `tests/run.mjs` — prove automatiche: `node tests/run.mjs` (Playwright + Chromium; con `SHOTS=<cartella>` salva le schermate). Fanno una misura completa con la XIAO finta.
+- Nuova versione: cambiare la versione in `index.html` (storico in cima e «RZ Angle Vx.y» nella schermata iniziale) e `CACHE` in `sw.js`.
+
+## Protocollo (in breve)
+Servizio UART Nordic `6e400001-b5a3-f393-e0a9-e50e24dcca9e`: la XIAO **notifica** sulla TX (`…0003`) 4 volte al secondo una riga
+`RZN1;rzstick;RZXiao;<num>;<25 valori>` (mm e gradi in centesimi); il telefono **scrive** sulla RX (`…0002`) i comandi `RZH1;…`
+(`gonio`, `incl`, `menu`, `dx`, `blu`, `setr;<R>`, `rec;max`, `rec;min`, `recclr`, `setp;<chiave>;<valore>`, `pdef`, `snd;0/1`).
+Dettagli in rz-hub `docs/rzxiao-app.md`.
+
+## Google Drive
+Stesso progetto Google Cloud «RZ Dati» (client OAuth) di RZ Ballast Archive e RZ Flight Dashboard. Nel progetto va aggiunto
+l'**URI di reindirizzamento autorizzato** `https://rzannori.github.io/RZ_Angle/` (l'origine `https://rzannori.github.io` c'è già).

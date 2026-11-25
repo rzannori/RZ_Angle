@@ -1,0 +1,17 @@
+{
+  "name": "RZ Angle",
+  "short_name": "RZ Angle",
+  "description": "Incidenzimetro RZXiao via Bluetooth: goniometro ed escursioni SX/DX",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e9eff5",
+  "theme_color": "#0c1e30",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

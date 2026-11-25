@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nGEa6rued0YgFz99PAdEIVMMAGX/USfsSLRl2rer/BY='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://www.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RZ Angle</title>
+<!--
+  RZ Angle  V1.0  -  app per telefono dell'incidenzimetro RZXiao (Seeed XIAO nRF52840 Sense)
+  Storico:
+    V1.0  (2026-11-25) prima versione: collegamento Bluetooth (Web Bluetooth, servizio UART Nordic),
+          Goniometro ed Escursioni SX/DX con la stessa logica del hub (RZHub V14.1, pagine 12-15),
+          risultato, salvataggio sul telefono e in «RZ Dati/misure/escursioni.csv» su Google Drive,
+          XIAO finta per la demo, lingue IT/EN/FR, Setup colori e parametri della XIAO, guida.
+  Dopo OGNI modifica a questo file:  python3 tools/csp.py   (aggiorna l'hash dello script nella CSP)
+-->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0c1e30">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RZ Angle">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg:#e9eff5;--card:#fff;--ink:#0f2233;--muted:#6b7f93;--acc:#19b956;--line:#e3eaf1;--h1:#0c1e30;--h2:#14405f;
+  --shadow:0 4px 16px rgba(12,30,48,.08);--ok:#17a34a;--bad:#dc3f3f;--mid:#e09400;--sx:#2d7fd4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px -apple-system,system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--h1),var(--h2));color:#fff;
+  padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px}
+header .brand{display:flex;align-items:center;gap:8px;background:none;border:0;color:#fff;font:inherit;padding:9px 10px 9px 0;margin:-9px 0;cursor:pointer;text-align:left;min-width:0}
+header .brand:active{opacity:.6}
+header .t{font-weight:800;letter-spacing:.08em;font-size:15px;text-transform:uppercase;white-space:nowrap}
+header .t span{opacity:.75}
+#bk{opacity:.9;flex:none}
+#conn{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;padding:6px 11px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);white-space:nowrap;color:#fff}
+#conn i{width:9px;height:9px;border-radius:5px;background:#ff6b60;flex:none}
+#conn.on i{background:#2be06a;box-shadow:0 0 8px #2be06a}
+#conn.wait i{background:#ffd23f}
+.view{display:none;padding:14px max(14px,env(safe-area-inset-right)) 24px max(14px,env(safe-area-inset-left));max-width:640px;margin:0 auto}
+.view.on{display:block}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--acc);font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.muted{color:var(--muted);font-size:13px}
+p{line-height:1.45}
+button{font:inherit;cursor:pointer}
+button.act{display:block;padding:14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%;margin-top:10px;font-size:16px;font-weight:650}
+button.act:active{transform:scale(.98)}
+/* fuori dalle schede i bottoni grigi hanno lo sfondo della scheda, dentro quello della pagina */
+.view>button.act:not(.pri),.view>.row2 button.act:not(.pri),.view>.row3 button.act,.btns button.act:not(.pri){background:var(--card);box-shadow:var(--shadow);border-color:transparent}
+button.pri{background:var(--acc);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+button.act:disabled{opacity:.45}
+button.danger{color:var(--bad);border-color:var(--bad)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2 button.act{margin-top:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.q{width:24px;height:24px;border-radius:12px;border:1.5px solid currentColor;background:none;color:var(--muted);font-size:13px;font-weight:700;line-height:1;padding:0;flex:none}
+/* home */
+.hero{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,var(--h1),var(--h2));color:#fff}
+.hero h1{margin:0;font-size:24px;letter-spacing:.06em;font-weight:900;text-transform:uppercase}
+.hero h1 span{color:var(--acc)}
+.hero p{margin:4px 0 0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#cfe0ef}
+.warn{border-left:6px solid var(--mid)}
+.warn h3{margin:0 0 6px;color:var(--mid);font-size:16px}
+.langs{display:flex;gap:6px;justify-content:center;margin-top:4px}
+.langs button{padding:7px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:13px}
+.langs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* misura */
+.meas{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:end}
+#mTit{grid-column:1/-1;margin:0}
+.big{font-size:clamp(46px,15vw,72px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.big small{font-size:18px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:4px}
+#mDeg{font-size:22px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:4px}
+.rbox{text-align:center}
+.rbox label{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+.rbox input{width:86px;padding:10px 6px;font-size:22px;font-weight:700;text-align:center;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.rbox small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.lines{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.lines div{font-size:17px;font-weight:600;padding:3px 0;min-height:1.5em}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.mid{color:var(--mid)}.mut{color:var(--muted)}.sx{color:var(--sx)}
+.lines div.bat{font-size:13px;font-weight:500;color:var(--muted);margin-top:6px}
+.lines div.bat.bad{color:var(--bad)}
+.btns{display:grid;grid-template-columns:1.6fr 1fr;gap:10px}
+.btns button.act{font-size:18px;padding:18px 10px;margin-top:0}
+.btns.one{grid-template-columns:1fr}
+#demoCard{border:2px dashed var(--mid)}
+#demoCard h2{color:var(--mid)}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+/* risultato */
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:800}
+td,th{padding:10px 4px;text-align:right;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}
+td{font-size:18px;font-weight:700}
+.zbox{margin-top:12px;padding:12px;border-radius:14px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+.st{display:inline-block;padding:4px 12px;border-radius:14px;font-weight:700;color:#fff;font-size:14px}
+.st.ok{background:var(--ok);color:#fff}.st.bad{background:var(--bad);color:#fff}
+/* archivio */
+.mrow{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.mrow:last-child{border:0}
+.mrow .tx{flex:1;min-width:0}
+.mrow b{display:block}
+.mrow .vals{font-size:14px;font-variant-numeric:tabular-nums;margin-top:2px}
+.mrow .del{border:0;background:none;color:var(--muted);font-size:20px;padding:2px 6px}
+.badge{display:inline-block;font-size:11px;font-weight:800;border-radius:10px;padding:2px 8px;margin-left:6px;vertical-align:middle;background:var(--bg);color:var(--muted)}
+.badge.on{background:var(--acc);color:#fff}
+/* setup */
+.sw{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:22px;border:3px solid transparent;margin:4px 6px 4px 0;vertical-align:middle;padding:0}
+.sw.on{border-color:var(--ink)}
+.sw.bgsw{width:auto;border-radius:12px;padding:0 14px;font-size:14px;font-weight:600;border:2.5px solid var(--line)}
+.sw.bgsw.on{border-color:var(--acc)}
+.set{display:flex;justify-content:space-between;align-items:center;padding:8px 0;gap:10px;border-bottom:1px solid var(--line)}
+.set:last-of-type{border:0}
+.set span{font-size:15px}
+.set input{width:84px;padding:9px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;text-align:right;background:var(--card);color:var(--ink)}
+h4{margin:14px 0 4px;font-size:14px;color:var(--muted)}
+/* finestre */
+.ov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px}
+.ov.on{display:flex}
+.box{background:var(--card);color:var(--ink);border-radius:18px;padding:20px;max-width:440px;width:100%;max-height:86vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.box h3{margin:0 0 8px;color:var(--acc);font-size:19px}
+.box h3.err{color:var(--bad)}
+.box p{margin:0;font-size:16px;white-space:pre-line}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+.fld{display:block;margin-top:12px}
+.fld>span{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.fld input,.fld select{width:100%;padding:11px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:9px 12px;border-radius:18px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;font-weight:600}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);z-index:200;background:var(--h1);color:#fff;padding:11px 18px;border-radius:14px;font-weight:600;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.on{opacity:1}
+/* guida */
+#guideBody h3{margin:18px 0 6px;color:var(--acc);font-size:17px}
+#guideBody h3:first-child{margin-top:0}
+#guideBody p,#guideBody li{line-height:1.5;font-size:15px}
+#guideBody ul,#guideBody ol{padding-left:22px;margin:4px 0}
+#guideBody code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <button class="brand" id="back" aria-label="Home">
+    <svg id="bk" width="14" height="22" viewBox="0 0 14 22" aria-hidden="true"><path d="M11 2 3 11l8 9" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="none" stroke="#2be06a" stroke-width="2.4"/><polygon points="20,10 29,15 29,25 20,30 11,25 11,15" fill="#2be06a" opacity=".9"/></svg>
+    <div class="t">RZ <span>Angle</span></div>
+  </button>
+  <button id="conn" type="button"><i></i><span id="connT">—</span></button>
+</header>
+
+<!-- schermata iniziale -->
+<section class="view on" id="vHome">
+  <div class="card hero">
+    <svg width="56" height="56" viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="none" stroke="#2be06a" stroke-width="2.4"/><polygon points="20,10 29,15 29,25 20,30 11,25 11,15" fill="#2be06a" opacity=".9"/></svg>
+    <div><h1>RZ <span>Angle</span></h1><p data-i18n="app_sub"></p></div>
+  </div>
+  <div class="card warn" id="noBt" hidden>
+    <h3 data-i18n="nobt_t"></h3>
+    <p class="muted" style="font-size:15px" data-i18n="nobt_ios"></p>
+    <p class="muted" style="font-size:15px" data-i18n="nobt_and"></p>
+    <button class="act" id="copyUrl" data-i18n="copy_url"></button>
+  </div>
+  <div class="card">
+    <button class="act pri" id="hConnect" style="margin-top:0;font-size:18px;padding:17px" data-i18n="connect"></button>
+    <button class="act pri" id="hContinue" style="margin-top:0;font-size:18px;padding:17px" hidden data-i18n="continue"></button>
+    <button class="act" id="hDisconnect" hidden data-i18n="disconnect"></button>
+    <button class="act" id="hDemo" data-i18n="demo"></button>
+    <p class="muted" id="hMsg" style="margin:10px 0 0" hidden></p>
+  </div>
+  <div class="row3">
+    <button class="act" id="hArch" style="margin-top:0"><span data-i18n="archive"></span> <span class="badge" id="hArchN"></span></button>
+    <button class="act" id="hSetup" style="margin-top:0" data-i18n="setup"></button>
+    <button class="act" id="hGuide" style="margin-top:0" data-i18n="guide"></button>
+  </div>
+  <div class="langs" style="margin-top:18px"><button data-lang="it">IT</button><button data-lang="en">EN</button><button data-lang="fr">FR</button></div>
+  <p class="muted" style="text-align:center;margin-top:14px">RZ Angle V1.0</p>
+</section>
+
+<!-- misura (come la pagina 12 del hub) -->
+<section class="view" id="vMeas">
+  <div class="card">
+    <div class="meas">
+      <h2 id="mTit"><span id="mTitT"></span><button class="q" data-h="h_meas">?</button></h2>
+      <div><div class="big"><span id="mBig">--</span><small>mm</small></div><div id="mDeg">&nbsp;</div></div>
+      <div class="rbox"><label for="mR">R</label><input id="mR" type="number" inputmode="numeric" min="1" max="2000" step="1"><small>mm</small></div>
+    </div>
+    <div class="lines"><div id="l1"></div><div id="l2"></div><div id="l3"></div><div id="l4" class="bat"></div></div>
+  </div>
+  <div class="btns" id="mBtns"><button class="act pri" id="bA"></button><button class="act" id="bB"></button></div>
+  <div class="card" id="demoCard" style="margin-top:14px" hidden>
+    <h2><span data-i18n="demo_t"></span><span class="badge on">DEMO</span></h2>
+    <p class="muted" style="margin:0 0 6px" data-i18n="demo_hint"></p>
+    <div style="display:flex;justify-content:space-between;font-weight:700"><span data-i18n="demo_surf"></span><span id="dSurfV">0,0°</span></div>
+    <input type="range" id="dSurf" min="-25" max="25" step="0.1" value="0">
+    <div class="row2"><button class="act" id="dZero" data-i18n="demo_center"></button><button class="act" id="dMove"></button></div>
+    <p class="muted" id="dSide" style="margin:8px 0 0"></p>
+  </div>
+</section>
+
+<!-- risultato (pagina 13) -->
+<section class="view" id="vRes">
+  <div class="card">
+    <h2><span data-i18n="res_t"></span><button class="q" data-h="h_res">?</button></h2>
+    <table>
+      <thead><tr><th></th><th>SX</th><th>DX</th><th data-i18n="col_diff"></th></tr></thead>
+      <tbody>
+        <tr><td>Max</td><td id="rXs"></td><td id="rXd"></td><td id="rXf"></td></tr>
+        <tr><td>min</td><td id="rNs"></td><td id="rNd"></td><td id="rNf"></td></tr>
+      </tbody>
+    </table>
+    <div class="zbox"><span data-i18n="zero_row"></span><span><span id="rZ"></span> <span class="st" id="rZs"></span></span></div>
+    <p class="muted" id="rTol" style="margin:10px 0 0"></p>
+    <p class="muted" id="rR" style="margin:4px 0 0"></p>
+  </div>
+  <button class="act pri" id="rSave" style="font-size:18px;padding:17px" data-i18n="btn_save"></button>
+  <div class="row2"><button class="act" id="rNew" data-i18n="btn_new"></button><button class="act" id="rMenu" data-i18n="btn_menu"></button></div>
+</section>
+
+<!-- archivio -->
+<section class="view" id="vArch">
+  <div class="card">
+    <h2><span data-i18n="drive_t"></span><button class="q" data-h="h_drive">?</button></h2>
+    <p class="muted" id="drvSt" style="margin:0"></p>
+    <button class="act pri" id="drvConnect" data-i18n="drv_connect"></button>
+    <div class="row2" id="drvBtns"><button class="act" id="drvSend" data-i18n="drv_send"></button><button class="act" id="drvModels" data-i18n="drv_models"></button></div>
+  </div>
+  <div class="card">
+    <h2><span data-i18n="arch_t"></span><span class="muted" id="archN" style="text-transform:none;letter-spacing:0;font-weight:600"></span></h2>
+    <div id="archList"></div>
+    <button class="act" id="archExport" data-i18n="export"></button>
+  </div>
+</section>
+
+<!-- setup -->
+<section class="view" id="vSetup">
+  <div class="card">
+    <h2 data-i18n="lang"></h2>
+    <div class="langs" style="justify-content:flex-start"><button data-lang="it">Italiano</button><button data-lang="en">English</button><button data-lang="fr">Français</button></div>
+  </div>
+  <div class="card">
+    <h2 data-i18n="colors"></h2>
+    <h4 data-i18n="c_bg"></h4><div id="swbg"></div>
+    <h4 data-i18n="c_acc"></h4><div id="swacc"></div>
+    <h4 data-i18n="c_bar"></h4><div id="swbar"></div>
+  </div>
+  <div class="card">
+    <h2><span data-i18n="xpar"></span><button class="q" data-h="h_par">?</button></h2>
+    <p class="muted" id="parOff" style="margin:0 0 6px" data-i18n="xpar_off"></p>
+    <div class="set"><span data-i18n="p_ctol"></span><input id="pCtol" type="number" step="0.1" min="0.1" max="3" inputmode="decimal"></div>
+    <div class="set"><span data-i18n="p_ztol"></span><input id="pZtol" type="number" step="0.1" min="0.1" max="3" inputmode="decimal"></div>
+    <div class="set"><span data-i18n="p_zfin"></span><input id="pZfin" type="number" step="0.1" min="0.2" max="5" inputmode="decimal"></div>
+    <button class="act pri" id="pSend" data-i18n="p_send"></button>
+    <h4 data-i18n="led"></h4>
+    <div class="row2"><button class="act" id="ledOn" style="margin-top:4px" data-i18n="on"></button><button class="act" id="ledOff" style="margin-top:4px" data-i18n="off"></button></div>
+    <button class="act danger" id="pDef" data-i18n="pdef"></button>
+  </div>
+</section>
+
+<!-- guida -->
+<section class="view" id="vGuide"><div class="card" id="guideBody"></div></section>
+
+<!-- popup di fase (pagina 15) -->
+<div class="ov" id="pop"><div class="box">
+  <h3 id="popT"></h3><p id="popX"></p><div class="bar" id="popBar" hidden><i id="popBarI"></i></div>
+  <div class="row2" id="popBtns"><button class="act pri" id="popA"></button><button class="act" id="popB"></button></div>
+</div></div>
+
+<!-- salva (pagina 14) -->
+<div class="ov" id="saveM"><div class="box">
+  <h3 data-i18n="save_t"></h3>
+  <label class="fld"><span data-i18n="model"></span><input id="svModel" list="mlist" autocomplete="off" data-i18n-ph="model_ph"></label>
+  <datalist id="mlist"></datalist>
+  <div class="fld"><span data-i18n="surface"></span><div class="chips" id="svSup"></div></div>
+  <p class="muted" id="svSum" style="margin-top:12px"></p>
+  <div class="row2"><button class="act" id="svCancel" data-i18n="cancel"></button><button class="act pri" id="svOk" data-i18n="btn_save"></button></div>
+</div></div>
+
+<!-- messaggio / conferma (pagina 17) -->
+<div class="ov" id="msgM"><div class="box">
+  <h3 id="msgT"></h3><p id="msgX"></p>
+  <div class="row2" id="msgBtns"><button class="act" id="msgNo"></button><button class="act pri" id="msgOk">OK</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ======================= protocollo RZXiao (vedi rz-hub/docs/rzxiao-app.md) ======================= */
+const NUS="6e400001-b5a3-f393-e0a9-e50e24dcca9e", NUS_RX="6e400002-b5a3-f393-e0a9-e50e24dcca9e", NUS_TX="6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+/* indici dei valori (RZ_T_* in RZNodi.h) e schermate (RZS_*) */
+const T={SCHERMO:0,PROG:1,R:2,MM:3,GRADI:4,BATT:5,STAB:6,STABF:7,RECMAX:8,RECMIN:9,ARMATO:10,RESTA:11,MAXS:12,MINS:13,MAXD:14,MIND:15,
+  HAMAXD:16,HAMIND:17,ZERO:18,TOLCMP:19,TOLZERO:20,ZEROFIN:21,MANUALE:22,HAMAXS:23,HAMINS:24};
+const S={LOGO:0,MENU:1,SETUP_R:2,STAB:3,G_MOUNT:4,G_LIVE:5,I_MOUNT_SX:6,I_REC:7,I_MOUNT_DX:8,I_ZERO_WARN:9,I_CMP:10,I_RESULT:11};
+const NV=25;
+/* «RZN1;rzstick;RZXiao;<num>;<v0>;...;<v24>» -> {nome,num,v} oppure null */
+function parseLine(l){
+  const p=l.trim().split(";");
+  if(p[0]!=="RZN1"||p[1]!=="rzstick"||p.length<4+NV) return null;
+  const v=p.slice(4,4+NV).map(Number);
+  if(v.some(x=>!Number.isFinite(x))) return null;
+  return {nome:p[2],num:+p[3],v};
+}
+/* i pezzi delle notifiche BLE si uniscono fino a «\n» */
+let rxBuf="";
+function rxFeed(txt){
+  rxBuf+=txt; if(rxBuf.length>2000) rxBuf=rxBuf.slice(-500);
+  let i; while((i=rxBuf.indexOf("\n"))>=0){ const l=rxBuf.slice(0,i); rxBuf=rxBuf.slice(i+1); const m=parseLine(l); if(m) onState(m); }
+}
+
+/* ======================= lingue ======================= */
+const L={
+ app_sub:["Incidenzimetro RZXiao via Bluetooth","RZXiao incidence meter via Bluetooth","Incidencemètre RZXiao via Bluetooth"],
+ connect:["Collega RZXiao","Connect RZXiao","Connecter RZXiao"],
+ connecting:["Collegamento…","Connecting…","Connexion…"],
+ continue:["Continua la misura","Continue measuring","Continuer la mesure"],
+ disconnect:["Scollega la XIAO","Disconnect the XIAO","Déconnecter la XIAO"],
+ demo:["Prova con la XIAO finta (demo)","Try with the simulated XIAO (demo)","Essayer avec la XIAO simulée (démo)"],
+ archive:["Archivio","Archive","Archives"], setup:["Setup","Setup","Réglages"], guide:["Guida","Guide","Guide"],
+ nobt_t:["Questo browser non ha il Bluetooth","This browser has no Bluetooth","Ce navigateur n’a pas le Bluetooth"],
+ nobt_ios:["iPhone e iPad: apri questa pagina nell’app gratuita «Bluefy – Web BLE Browser» (App Store). Safari, e anche Chrome per iPhone, non possono usare il Bluetooth dalle pagine web. Copia l’indirizzo qui sotto e incollalo in Bluefy; poi salvalo nei preferiti di Bluefy.",
+   "iPhone and iPad: open this page in the free app «Bluefy – Web BLE Browser» (App Store). Safari, and Chrome for iPhone too, cannot use Bluetooth from web pages. Copy the address below and paste it in Bluefy; then bookmark it in Bluefy.",
+   "iPhone et iPad : ouvrez cette page dans l’app gratuite « Bluefy – Web BLE Browser » (App Store). Safari, et aussi Chrome pour iPhone, ne peuvent pas utiliser le Bluetooth depuis les pages web. Copiez l’adresse ci-dessous et collez-la dans Bluefy, puis ajoutez-la aux favoris de Bluefy."],
+ nobt_and:["Android: usa Chrome aggiornato. Computer: Chrome o Edge.","Android: use an up-to-date Chrome. Computer: Chrome or Edge.","Android : utilisez Chrome à jour. Ordinateur : Chrome ou Edge."],
+ copy_url:["Copia l’indirizzo dell’app","Copy the app address","Copier l’adresse de l’app"],
+ copied:["Indirizzo copiato: incollalo in Bluefy","Address copied: paste it in Bluefy","Adresse copiée : collez-la dans Bluefy"],
+ c_off:["non collegata","not connected","non connectée"],
+ bt_err:["Collegamento non riuscito","Connection failed","Connexion impossible"],
+ bt_err_x:["{0}\n\nControlla che la XIAO sia accesa e che non sia già collegata al hub (una sola connessione alla volta).","{0}\n\nCheck that the XIAO is on and not already connected to the hub (one connection at a time).","{0}\n\nVérifiez que la XIAO est allumée et qu’elle n’est pas déjà connectée au hub (une seule connexion à la fois)."],
+ bt_lost:["Collegamento perso: provo a ricollegarmi…","Connection lost: trying to reconnect…","Connexion perdue : nouvelle tentative…"],
+ bt_back:["XIAO di nuovo collegata","XIAO connected again","XIAO reconnectée"],
+ reconnect:["Ricollega","Reconnect","Reconnecter"],
+ batt:["Batteria XIAO {0}%","XIAO battery {0}%","Batterie XIAO {0} %"],
+ batt_na:["Batteria XIAO: non leggibile","XIAO battery: not readable","Batterie XIAO : illisible"],
+ /* schermate (come inclAggiorna() del hub) */
+ s_off:["XIAO non collegata","XIAO not connected","XIAO non connectée"],
+ l_off1:["La XIAO non risponde:","The XIAO does not respond:","La XIAO ne répond pas :"],
+ l_off2:["accendila e premi Ricollega.","switch it on and tap Reconnect.","allumez-la et touchez Reconnecter."],
+ s_logo:["RZXiao","RZXiao","RZXiao"], l_logo1:["XIAO collegata.","XIAO connected.","XIAO connectée."], l_logo2:["Premi Avanti per il menu.","Tap Next for the menu.","Touchez Suivant pour le menu."],
+ s_menu:["Menu della XIAO","XIAO menu","Menu de la XIAO"],
+ l_menu1:["XIAO al neutro, poi scegli:","XIAO at neutral, then choose:","XIAO au neutre, puis choisissez :"],
+ l_menu2:["Goniometro: mm e gradi","Protractor: mm and degrees","Goniomètre : mm et degrés"],
+ l_menu3:["Escursioni: SX / DX","Throws: left / right","Débattements : G / D"],
+ s_setr:["Imposta R","Set R","Régler R"],
+ l_setr1g:["Monta la XIAO sulla superficie","Mount the XIAO on the surface","Montez la XIAO sur la gouverne"],
+ l_setr1i:["Monta la XIAO sulla SX","Mount the XIAO on the left","Montez la XIAO à gauche"],
+ l_setr2:["al neutro, scrivi R e","at neutral, enter R and","au neutre, saisissez R et"],
+ l_setr3:["Conferma R: lo zero parte da solo.","Confirm R: zeroing starts by itself.","Confirmer R : le zéro démarre seul."],
+ s_stab:["Zero in corso","Zeroing","Zéro en cours"],
+ l_stab1:["Non toccare il modello.","Do not touch the model.","Ne touchez pas le modèle."],
+ l_prog:["Avanzamento {0}%","Progress {0}%","Progression {0} %"],
+ s_gonio:["Goniometro","Protractor","Goniomètre"],
+ l_gm1:["Monta la XIAO sulla superficie","Mount the XIAO on the surface","Montez la XIAO sur la gouverne"],
+ l_gm2:["al NEUTRO, poi premi Avvia zero.","at NEUTRAL, then tap Start zero.","au NEUTRE, puis touchez Lancer le zéro."],
+ s_glive:["Goniometro – misura","Protractor – measuring","Goniomètre – mesure"],
+ l_gl1:["R {0} mm (si cambia nel campo R)","R {0} mm (change it in the R field)","R {0} mm (modifiable dans le champ R)"],
+ l_gl2:["Muovi la superficie e leggi","Move the surface and read","Bougez la gouverne et lisez"],
+ l_gl3:["mm e gradi qui sopra.","mm and degrees above.","mm et degrés ci-dessus."],
+ s_isx:["Escursioni – SX","Throws – left","Débattements – G"],
+ l_isx1:["XIAO sulla superficie SX","XIAO on the left surface","XIAO sur la gouverne G"],
+ l_isx2:["al NEUTRO e lasciala ferma:","at NEUTRAL and leave it still:","au NEUTRE et laissez-la immobile :"],
+ l_isx3:["lo zero parte da solo.","zeroing starts by itself.","le zéro démarre seul."],
+ s_irec:["Registrazione SX","Left recording","Enregistrement G"],
+ s_icmp:["Confronto DX","Right comparison","Comparaison D"],
+ l_max:["Max {0} mm","Max {0} mm","Max {0} mm"], l_min:["min {0} mm","min {0} mm","min {0} mm"],
+ l_maxno:["Max: da registrare","Max: to record","Max : à enregistrer"], l_minno:["min: da registrare","min: to record","min : à enregistrer"],
+ l_both:["Max e min registrati","Max and min recorded","Max et min enregistrés"],
+ l_gomax:["Max: fondo corsa in SU","Max: full travel UP","Max : butée en HAUT"],
+ l_gomin:["min: fondo corsa in GIÙ","min: full travel DOWN","min : butée en BAS"],
+ l_cmp:["{0}  SX {1}  DX {2}","{0}  L {1}  R {2}","{0}  G {1}  D {2}"],
+ s_idx:["Escursioni – DX","Throws – right","Débattements – D"],
+ l_idx1:["SX: Max {0}  min {1}","Left: Max {0}  min {1}","G : Max {0}  min {1}"],
+ l_idx2:["XIAO sulla superficie DX","XIAO on the right surface","XIAO sur la gouverne D"],
+ l_idx3:["al NEUTRO e lasciala ferma.","at NEUTRAL and leave it still.","au NEUTRE et laissez-la immobile."],
+ s_izw:["Zero DX: regola col trim","Right zero: adjust with the trim","Zéro D : réglez au trim"],
+ l_izw1:["Zero DX / SX: {0} mm","Right / left zero: {0} mm","Zéro D / G : {0} mm"],
+ l_izw2:["Porta a 0 col radiocomando:","Bring it to 0 with the transmitter:","Ramenez à 0 avec la radio :"],
+ l_izw3ok:["OK: si prosegue da solo","OK: it goes on by itself","OK : la suite démarre seule"],
+ l_izw3:["entro tolleranza si prosegue","within tolerance it goes on","dans la tolérance, ça continue"],
+ /* bottoni */
+ b_next:["Avanti","Next","Suivant"], b_gonio:["Goniometro","Protractor","Goniomètre"], b_incl:["Escursioni","Throws","Débattements"],
+ b_confr:["Conferma R","Confirm R","Confirmer R"], b_menu:["Menu","Menu","Menu"], b_restart:["Ricomincia","Restart","Recommencer"],
+ b_cancel:["Annulla","Cancel","Annuler"], b_zero:["Avvia zero","Start zero","Lancer le zéro"], b_rezero:["Rifai lo zero","Zero again","Refaire le zéro"],
+ b_zeronow:["Zero adesso","Zero now","Zéro maintenant"], b_result:["Risultato","Result","Résultat"], b_repeat:["Ripeti","Repeat","Recommencer"],
+ b_recmax:["Registra Max","Record Max","Enregistrer Max"], b_recmin:["Registra min","Record min","Enregistrer min"], b_back:["Indietro","Back","Retour"],
+ b_ready:["Pronto","Ready","Prêt"], b_resx:["Ripeti SX","Repeat left","Refaire G"], b_cont:["Continua","Continue","Continuer"], b_repos:["Riposiziona","Reposition","Repositionner"],
+ r_bad:["R va da 1 a 2000 mm.","R goes from 1 to 2000 mm.","R va de 1 à 2000 mm."], r_inv:["R non valida","Invalid R","R non valide"],
+ /* popup di fase (popAggiorna() del hub) */
+ p_stab:["Calcolo dello zero","Calculating the zero","Calcul du zéro"], p_stabdx:["Verifica zero DX","Checking right zero","Vérification du zéro D"],
+ p_stabx:["Tieni fermo tutto: sto calcolando lo zero…\nNon toccare il modello.\nAvanzamento {0}%","Keep everything still: calculating the zero…\nDo not touch the model.\nProgress {0}%","Ne bougez rien : calcul du zéro…\nNe touchez pas le modèle.\nProgression {0} %"],
+ p_zok:["Zero calcolato","Zero calculated","Zéro calculé"],
+ p_zokx:["Prossima fase: escursione SX.\nPorta la superficie a fondo corsa in su e premi Registra Max, poi in giù e premi Registra min. Quando hai Max e min premi Avanti.",
+   "Next step: left throw.\nMove the surface to full travel up and tap Record Max, then down and tap Record min. When you have Max and min tap Next.",
+   "Étape suivante : débattement G.\nAmenez la gouverne en butée haute et touchez Enregistrer Max, puis en bas et touchez Enregistrer min. Avec Max et min, touchez Suivant."],
+ p_gokx:["Goniometro pronto: muovi la superficie e leggi mm e gradi.","Protractor ready: move the surface and read mm and degrees.","Goniomètre prêt : bougez la gouverne et lisez mm et degrés."],
+ p_sxok:["Escursione SX registrata","Left throw recorded","Débattement G enregistré"],
+ p_sxokx:["Max {0} mm   min {1} mm\nOra sposta la XIAO sulla DX al neutro e lasciala ferma: l’app se ne accorge da sola. Poi porta a 0 la lettura col radiocomando.",
+   "Max {0} mm   min {1} mm\nNow move the XIAO to the right surface at neutral and leave it still: the app notices by itself. Then bring the reading to 0 with the transmitter.",
+   "Max {0} mm   min {1} mm\nDéplacez maintenant la XIAO sur la gouverne D au neutre et laissez-la immobile : l’app le détecte seule. Ramenez ensuite la lecture à 0 avec la radio."],
+ p_zdx:["Zero DX OK","Right zero OK","Zéro D OK"],
+ p_zdxx:["Differenza di zero {0} mm.\nProssima fase: escursione DX. Porta la DX a fondo corsa in su e premi Registra Max, poi in giù e Registra min: verde = uguale alla SX.",
+   "Zero difference {0} mm.\nNext step: right throw. Move the right surface to full travel up and tap Record Max, then down and Record min: green = same as left.",
+   "Différence de zéro {0} mm.\nÉtape suivante : débattement D. Amenez la gouverne D en butée haute et touchez Enregistrer Max, puis en bas et Enregistrer min : vert = identique à G."],
+ /* risultato e salvataggio */
+ res_t:["Risultato","Result","Résultat"], col_diff:["DX−SX","R−L","D−G"], zero_row:["Zero DX / SX","Right / left zero","Zéro D / G"],
+ z_ok:["OK","OK","OK"], z_bad:["FUORI TOLL.","OUT OF TOL.","HORS TOL."],
+ res_tol:["Verde = differenza entro ±{0} mm. Differenza = |DX| − |SX|; i valori DX hanno il segno della SX.","Green = difference within ±{0} mm. Difference = |R| − |L|; right values carry the sign of the left.","Vert = différence dans ±{0} mm. Différence = |D| − |G| ; les valeurs D ont le signe de G."],
+ res_r:["R {0} mm","R {0} mm","R {0} mm"],
+ btn_save:["Salva","Save","Enregistrer"], btn_new:["Nuova misura","New measurement","Nouvelle mesure"], btn_menu:["Menu XIAO","XIAO menu","Menu XIAO"],
+ save_t:["Salva la misura","Save the measurement","Enregistrer la mesure"], model:["Modello","Model","Modèle"],
+ model_ph:["Nome del modello","Model name","Nom du modèle"], surface:["Superficie","Surface","Gouverne"], cancel:["Annulla","Cancel","Annuler"],
+ need_model:["Scrivi il nome del modello.","Enter the model name.","Saisissez le nom du modèle."],
+ saved:["Salvato","Saved","Enregistré"], saved_x:["{0} – {1} salvato nell’archivio.","{0} – {1} saved in the archive.","{0} – {1} enregistré dans les archives."],
+ /* archivio e Drive */
+ arch_t:["Misure salvate","Saved measurements","Mesures enregistrées"], arch_empty:["Nessuna misura salvata.","No saved measurements.","Aucune mesure enregistrée."],
+ export:["Esporta CSV (Excel)","Export CSV (Excel)","Exporter CSV (Excel)"],
+ del_q:["Eliminare questa misura dal telefono?","Delete this measurement from the phone?","Supprimer cette mesure du téléphone ?"],
+ del_qx:["Se è già sul Google Drive, lì resta.","If it is already on Google Drive, it stays there.","Si elle est déjà sur Google Drive, elle y reste."],
+ del:["Elimina","Delete","Supprimer"], on_drive:["Drive","Drive","Drive"],
+ drive_t:["Google Drive · RZ Dati","Google Drive · RZ Dati","Google Drive · RZ Dati"],
+ drv_connect:["Collega Google Drive","Connect Google Drive","Connecter Google Drive"],
+ drv_send:["Invia al Drive","Send to Drive","Envoyer au Drive"], drv_models:["Modelli dal Drive","Models from Drive","Modèles du Drive"],
+ drv_not:["Non collegato. Premi «Collega Google Drive» e scegli l’account del modellismo (la prima volta Google mostra un avviso: Avanzate → Vai a RZ Apps → Consenti).",
+   "Not connected. Tap «Connect Google Drive» and choose the RC account (the first time: Advanced → Go to RZ Apps → Allow).",
+   "Non connecté. Touchez « Connecter Google Drive » et choisissez le compte du modélisme (la première fois : Paramètres avancés → Accéder à RZ Apps → Autoriser)."],
+ drv_ok:["Collegato (per circa {0} min). Le misure vanno in «RZ Dati / misure / escursioni.csv».","Connected (for about {0} min). Measurements go to «RZ Dati / misure / escursioni.csv».","Connecté (environ {0} min). Les mesures vont dans « RZ Dati / misure / escursioni.csv »."],
+ drv_exp:["Collegamento scaduto (dura circa un’ora): premi «Collega Google Drive».","The connection has expired (it lasts about one hour): tap «Connect Google Drive».","La connexion a expiré (environ une heure) : touchez « Connecter Google Drive »."],
+ drv_pend:["Da inviare al Drive: {0}.","To send to Drive: {0}.","À envoyer au Drive : {0}."],
+ drv_busy:["Google Drive…","Google Drive…","Google Drive…"],
+ drv_sent:["Drive: {0} misure inviate.","Drive: {0} measurements sent.","Drive : {0} mesures envoyées."],
+ drv_none:["Drive: niente di nuovo da inviare.","Drive: nothing new to send.","Drive : rien de nouveau à envoyer."],
+ drv_mods:["Drive: {0} modelli caricati.","Drive: {0} models loaded.","Drive : {0} modèles chargés."],
+ drv_err:["Errore con Google Drive:","Google Drive error:","Erreur Google Drive :"],
+ drv_noauth:["Accesso a Google non riuscito.","Google sign-in failed.","Échec de la connexion à Google."],
+ drv_leave:["Per collegare Google Drive la pagina passa da Google: il collegamento con la XIAO si interrompe (poi la ricolleghi). Continuare?",
+   "To connect Google Drive the page goes through Google: the XIAO connection is interrupted (reconnect it afterwards). Continue?",
+   "Pour connecter Google Drive la page passe par Google : la connexion avec la XIAO est interrompue (reconnectez-la ensuite). Continuer ?"],
+ /* setup */
+ lang:["Lingua","Language","Langue"], colors:["Colori","Colors","Couleurs"], c_bg:["Sfondo","Background","Fond"], c_acc:["Colore principale","Main color","Couleur principale"], c_bar:["Colore della barra","Bar color","Couleur de la barre"],
+ bg_light:["Chiaro","Light","Clair"], bg_sand:["Sabbia","Sand","Sable"], bg_dark:["Scuro","Dark","Sombre"], bg_black:["Nero","Black","Noir"],
+ xpar:["Parametri della XIAO","XIAO parameters","Paramètres de la XIAO"],
+ xpar_off:["Collega la XIAO per vedere e cambiare i parametri.","Connect the XIAO to see and change the parameters.","Connectez la XIAO pour voir et modifier les paramètres."],
+ p_ctol:["Tolleranza SX/DX (mm)","Left/right tolerance (mm)","Tolérance G/D (mm)"],
+ p_ztol:["Tolleranza dello zero DX (mm)","Right zero tolerance (mm)","Tolérance du zéro D (mm)"],
+ p_zfin:["Zero «fuori tolleranza» nel risultato da (mm)","Zero «out of tolerance» in the result from (mm)","Zéro « hors tolérance » dans le résultat dès (mm)"],
+ p_send:["Invia alla XIAO","Send to the XIAO","Envoyer à la XIAO"], p_sent:["Parametri inviati alla XIAO","Parameters sent to the XIAO","Paramètres envoyés à la XIAO"],
+ led:["Lampi di conferma del LED","LED confirmation flashes","Clignotements de confirmation de la LED"], on:["Accesi","On","Allumés"], off:["Spenti","Off","Éteints"],
+ pdef:["Parametri predefiniti della XIAO","XIAO default parameters","Paramètres par défaut de la XIAO"],
+ pdef_q:["Riportare tutti i parametri della XIAO ai valori predefiniti?","Reset all XIAO parameters to their defaults?","Rétablir tous les paramètres de la XIAO par défaut ?"],
+ pdef_x:["Anche asse e verso tornano ai predefiniti (asse Y, verso normale).","Axis and direction also go back to default (Y axis, normal direction).","L’axe et le sens reviennent aussi par défaut (axe Y, sens normal)."],
+ /* demo */
+ demo_t:["XIAO finta","Simulated XIAO","XIAO simulée"],
+ demo_hint:["Il cursore fa da superficie mossa col radiocomando.","The slider acts as the surface moved by the transmitter.","Le curseur fait office de gouverne bougée avec la radio."],
+ demo_surf:["Superficie","Surface","Gouverne"], demo_center:["Al neutro","To neutral","Au neutre"],
+ demo_tosx:["Sposta sulla SX","Move to left","Déplacer à G"], demo_todx:["Sposta sulla DX","Move to right","Déplacer à D"],
+ demo_onsx:["La XIAO finta è sulla superficie SX.","The simulated XIAO is on the left surface.","La XIAO simulée est sur la gouverne G."],
+ demo_ondx:["La XIAO finta è sulla superficie DX (montata girata, zero diverso di circa 1 mm: correggilo col cursore).","The simulated XIAO is on the right surface (mounted flipped, zero off by about 1 mm: fix it with the slider).","La XIAO simulée est sur la gouverne D (montée retournée, zéro décalé d’environ 1 mm : corrigez-le avec le curseur)."],
+ demo_end:["Demo finita","Demo ended","Démo terminée"],
+ /* aiuti «?» */
+ h_meas:["Misura","Measuring","Mesure"],
+ h_measx:["Il numero grande è lo spostamento del bordo d’uscita in mm, sotto ci sono i gradi. R è la distanza dalla cerniera al punto dove appoggia la XIAO: si cambia in qualsiasi momento.\nI due bottoni cambiano a ogni passo, come sul hub. Le finestre di fase si aprono da sole.",
+   "The big number is the trailing edge travel in mm, degrees below. R is the distance from the hinge to where the XIAO rests: you can change it at any time.\nThe two buttons change at every step, as on the hub. Phase windows open by themselves.",
+   "Le grand nombre est le déplacement du bord de fuite en mm, les degrés en dessous. R est la distance de la charnière au point d’appui de la XIAO : modifiable à tout moment.\nLes deux boutons changent à chaque étape, comme sur le hub. Les fenêtres de phase s’ouvrent seules."],
+ h_resx:["Max e min della SX e della DX. I valori DX sono mostrati col segno della SX (sulla DX la XIAO è montata girata). Differenza = |DX| − |SX|: verde entro la tolleranza, rosso fuori.\nLo zero DX/SX è la differenza fra i due neutri.",
+   "Max and min of left and right. Right values are shown with the sign of the left (on the right the XIAO is mounted flipped). Difference = |R| − |L|: green within tolerance, red outside.\nRight/left zero is the difference between the two neutrals.",
+   "Max et min de G et D. Les valeurs D sont affichées avec le signe de G (à droite la XIAO est montée retournée). Différence = |D| − |G| : vert dans la tolérance, rouge hors tolérance.\nLe zéro D/G est la différence entre les deux neutres."],
+ h_drivex:["Le misure restano sempre sul telefono. Con Google Drive collegato (account del modellismo) vengono aggiunte anche a «RZ Dati / misure / escursioni.csv», lo stesso file del hub; ogni misura ha un codice (uid) e non viene mai copiata due volte.\n«Modelli dal Drive» carica l’elenco dei modelli di RZ Ballast e del hub, da scegliere quando salvi.",
+   "Measurements always stay on the phone. With Google Drive connected (RC account) they are also added to «RZ Dati / misure / escursioni.csv», the same file as the hub; each measurement has a code (uid) and is never copied twice.\n«Models from Drive» loads the model list of RZ Ballast and the hub, to choose when saving.",
+   "Les mesures restent toujours sur le téléphone. Avec Google Drive connecté (compte du modélisme) elles sont aussi ajoutées à « RZ Dati / misure / escursioni.csv », le même fichier que le hub ; chaque mesure a un code (uid) et n’est jamais copiée deux fois.\n« Modèles du Drive » charge la liste des modèles de RZ Ballast et du hub, à choisir lors de l’enregistrement."],
+ h_parx:["Questi valori sono salvati nella XIAO. Tolleranza SX/DX: oltre questa differenza il confronto diventa rosso (predefinito 0,5 mm). Tolleranza dello zero DX: entro questo valore lo zero DX va bene e si prosegue da soli (0,5 mm). Zero fuori tolleranza: nel risultato lo zero diventa rosso da questo valore (1,0 mm).",
+   "These values are saved in the XIAO. Left/right tolerance: beyond this difference the comparison turns red (default 0.5 mm). Right zero tolerance: within this value the right zero is fine and it goes on by itself (0.5 mm). Zero out of tolerance: in the result the zero turns red from this value (1.0 mm).",
+   "Ces valeurs sont enregistrées dans la XIAO. Tolérance G/D : au-delà de cette différence la comparaison devient rouge (par défaut 0,5 mm). Tolérance du zéro D : dans cette valeur le zéro D est bon et la suite démarre seule (0,5 mm). Zéro hors tolérance : dans le résultat le zéro devient rouge à partir de cette valeur (1,0 mm)."]
+};
+const SUPS=[["Alettoni","Ailerons","Ailerons"],["Flap","Flaps","Volets"],["Elevatore","Elevator","Profondeur"],["Timone","Rudder","Direction"],["V-tail","V-tail","Empennage en V"],["Crow/butterfly","Crow/butterfly","Crow/butterfly"]];
+const LANGS=["it","en","fr"];
+let LANG="it"; try{ const l=localStorage.getItem("ang_lang"); if(LANGS.includes(l)) LANG=l; else if(/^(en|fr)/.test(navigator.language||"")) LANG=navigator.language.slice(0,2); }catch(e){}
+const LI=()=>LANGS.indexOf(LANG);
+function t(k,...a){ const e=L[k]; let s=e?e[LI()]||e[0]:k; a.forEach((x,i)=>{ s=s.split("{"+i+"}").join(x); }); return s; }
+
+/* ======================= utilità ======================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dec=()=>LANG==="en"?".":",";
+/* centesimi -> «12,34»; plus = con il «+» (sul telefono si legge bene, sul Nextion no) */
+function c2(v,plus){ const s=(Math.abs(v)/100).toFixed(2).replace(".",dec()); return (v<0?"−":plus&&v>0?"+":"")+s; }
+function deg1(v){ return (v<0?"−":"")+(Math.abs(v)/100).toFixed(1).replace(".",dec())+"°"; }
+/* come rznCent(..., 2, ',') del hub: per il CSV */
+function cc(v){ return (v<0?"-":"")+(Math.abs(v)/100).toFixed(2).replace(".",","); }
+/* logica del hub: valore DX col segno della SX, differenza |DX| − |SX|, prossima registrazione Max o min */
+const iDx=(s,d)=>s<0?-Math.abs(d):Math.abs(d);
+const iDiff=(s,d)=>Math.abs(d)-Math.abs(s);
+function iRecMax(v,scr){ const sx=scr===S.I_REC; const hMax=!!(sx?v[T.HAMAXS]:v[T.HAMAXD]), hMin=!!(sx?v[T.HAMINS]:v[T.HAMIND]); return !hMax||hMin; }
+function ls(k,d){ try{ const x=localStorage.getItem(k); return x==null?d:JSON.parse(x); }catch(e){ return d; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+let toastT=0;
+function toast(s){ const e=$("toast"); e.textContent=s; e.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove("on"),2600); }
+/* finestra messaggio; con «no» diventa una conferma (promessa true/false) */
+let msgRes=null;
+function msg(title,text,opt){ opt=opt||{};
+  $("msgT").textContent=title; $("msgT").className=opt.err?"err":""; $("msgX").textContent=text||"";
+  $("msgNo").hidden=!opt.no; $("msgNo").textContent=opt.no||""; $("msgOk").textContent=opt.ok||"OK";
+  $("msgOk").className="act pri"+(opt.danger?" danger":""); $("msgBtns").style.gridTemplateColumns=opt.no?"":"1fr";
+  $("msgM").classList.add("on"); return new Promise(r=>{ msgRes=r; }); }
+function msgClose(v){ $("msgM").classList.remove("on"); const r=msgRes; msgRes=null; if(r) r(v); }
+$("msgOk").addEventListener("click",()=>msgClose(true)); $("msgNo").addEventListener("click",()=>msgClose(false));
+
+/* ======================= collegamento: Bluetooth o XIAO finta ======================= */
+let LINK=null;         // {name, demo, write(str), close()}
+let V=null;            // ultimi 25 valori ricevuti
+let conn=false, connecting=false, DEV=null, manualClose=false, retry=0;
+const enc=new TextEncoder(), decd=new TextDecoder();
+let wq=Promise.resolve();
+function send(cmd){ if(!LINK||!conn) return; const s="RZH1;"+cmd+"\n"; const l=LINK;
+  wq=wq.then(()=>l.write(s)).catch(e=>console.warn("invio",cmd,e)); }
+
+async function bleConnect(){
+  if(!navigator.bluetooth||connecting) return;
+  let dev;
+  try{ dev=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:"RZXiao"}],optionalServices:[NUS]}); }
+  catch(e){ if(e&&e.name!=="NotFoundError") msg(t("bt_err"),t("bt_err_x",e.message||String(e)),{err:true}); return; }
+  if(LINK) closeLink(true);
+  DEV=dev; manualClose=false; retry=0;
+  try{ await bleOpen(dev); show("meas"); }
+  catch(e){ connecting=false; uiConn(); msg(t("bt_err"),t("bt_err_x",e.message||String(e)),{err:true}); }
+}
+async function bleOpen(dev){
+  connecting=true; uiConn();
+  if(!dev._rz){ dev._rz=true; dev.addEventListener("gattserverdisconnected",()=>{ if(DEV===dev) onLinkLost(); }); }
+  const g=await dev.gatt.connect();
+  const sv=await g.getPrimaryService(NUS);
+  const rx=await sv.getCharacteristic(NUS_RX), tx=await sv.getCharacteristic(NUS_TX);
+  if(!tx._rz){ tx._rz=true; tx.addEventListener("characteristicvaluechanged",e=>rxFeed(decd.decode(e.target.value,{stream:true}))); }
+  await tx.startNotifications();
+  rxBuf="";
+  LINK={name:dev.name||"RZXiao",demo:false,
+    write:s=>{ const b=enc.encode(s); return rx.writeValueWithResponse?rx.writeValueWithResponse(b):rx.writeValue(b); },
+    close:()=>{ try{ dev.gatt.disconnect(); }catch(e){} }};
+  conn=true; connecting=false; retry=0; wakeOn(); uiConn(); render();
+}
+function onLinkLost(){
+  const was=conn; conn=false; connecting=false; V=null; resetFlow(); uiConn(); render();
+  if(manualClose||!DEV||(LINK&&LINK.demo)) return;
+  if(was) toast(t("bt_lost"));
+  if(retry<6){ retry++; setTimeout(()=>{ if(conn||manualClose||DEV==null) return;
+    bleOpen(DEV).then(()=>toast(t("bt_back"))).catch(()=>{ connecting=false; uiConn(); onLinkLost(); }); },1500+retry*500); }
+}
+async function bleReconnect(){ if(!DEV) return bleConnect(); manualClose=false; retry=0;
+  try{ await bleOpen(DEV); }catch(e){ connecting=false; uiConn(); msg(t("bt_err"),t("bt_err_x",e.message||String(e)),{err:true}); } }
+function closeLink(quiet){ manualClose=true; const l=LINK; LINK=null; conn=false; V=null; DEV=null; resetFlow();
+  if(l) l.close(); wakeOff(); uiConn(); if(!quiet) render(); }
+
+/* tenere acceso lo schermo durante la misura (dove il browser lo permette) */
+let WL=null;
+async function wakeOn(){ try{ if(navigator.wakeLock&&!WL&&document.visibilityState==="visible"){ WL=await navigator.wakeLock.request("screen"); WL.addEventListener("release",()=>{ WL=null; }); } }catch(e){} }
+function wakeOff(){ try{ if(WL) WL.release(); }catch(e){} WL=null; }
+document.addEventListener("visibilitychange",()=>{ if(conn&&document.visibilityState==="visible") wakeOn(); });
+
+/* ======================= XIAO finta (demo): la stessa logica di RZXiao.ino V2.0, collegata ======================= */
+class FakeXiao{
+  constructor(out){ this.out=out; this.R=50; this.scr=S.MENU; this.prog=0; this.stabMode=0; this.batt=87;
+    this.CTOL=0.5; this.ZTOL=0.5; this.ZFIN=1.0; this.STAB_MS=2000; this.STAB_TOL=0.15;
+    this.side=0; this.mountOff=3; this.surf=0; this.lift=0; this.smooth=null; this.zeroOff=0;
+    this.taraStart=0; this.stableStart=0; this.stableRef=0; this.moveRef=0; this.moved=false; this.zeroOkStart=0;
+    this.recMax=0; this.recMin=0; this.recHasMax=false; this.recHasMin=false; this.recSide=0;
+    this.maxS=0; this.minS=0; this.maxD=0; this.minD=0; this.hasMaxD=false; this.hasMinD=false; this.zeroDx=0;
+    this.num=0; this.a=false; this.b=false;
+    this.t1=setInterval(()=>this.loop(),20); this.t2=setInterval(()=>this.emit(),250); }
+  stop(){ clearInterval(this.t1); clearInterval(this.t2); }
+  raw(){ return this.mountOff+(this.side?-1:1)*this.surf+this.lift+(Math.random()-.5)*0.03; }
+  live(){ return this.smooth-this.zeroOff; }
+  mm(d){ return this.R*Math.sin(d*Math.PI/180); }
+  /* «sposta la XIAO sull'altra superficie»: si alza, poi si appoggia (sulla DX girata, zero diverso di ~1,2°) */
+  moveSide(){ this.lift=25; setTimeout(()=>{ this.lift=0; this.side=1-this.side; this.surf=0;
+      this.mountOff=this.side? 3+1.3 : 3; },1200); }
+  startStab(m){ const n=performance.now(); this.stabMode=m; this.taraStart=n; this.stableStart=n; this.stableRef=this.smooth; this.scr=S.STAB; }
+  goMount(s){ this.moveRef=this.smooth; this.moved=false; this.zeroOkStart=0; this.scr=s; }
+  montato(){ const n=performance.now();
+    if(!this.moved){ if(Math.abs(this.smooth-this.moveRef)>8){ this.moved=true; this.stableRef=this.smooth; this.stableStart=n; } return false; }
+    if(Math.abs(this.smooth-this.stableRef)>this.STAB_TOL){ this.stableRef=this.smooth; this.stableStart=n; }
+    return n-this.stableStart>=this.STAB_MS; }
+  updStab(){ const n=performance.now();
+    if(Math.abs(this.smooth-this.stableRef)>this.STAB_TOL){ this.stableRef=this.smooth; this.stableStart=n; }
+    if(n-this.stableStart>=this.STAB_MS){ if(this.stabMode===0) this.zeroOff=this.smooth; else this.zeroDx=this.smooth-this.zeroOff; return true; }
+    if(n-this.taraStart>=8000){ this.taraStart=this.stableStart=n; this.stableRef=this.smooth; }
+    return false; }
+  startRec(s){ this.recSide=s; this.recMax=this.recMin=0; this.recHasMax=this.recHasMin=false; this.scr=S.I_REC; }
+  startCmp(){ this.hasMaxD=this.hasMinD=false; this.maxD=this.minD=0; this.scr=S.I_CMP; }
+  endRec(){ if(this.recSide===0){ this.maxS=this.recMax; this.minS=this.recMin; this.goMount(S.I_MOUNT_DX); }
+    else { this.maxD=this.recMax; this.minD=this.recMin; this.scr=S.I_RESULT; } }
+  cmd(line){ const p=line.trim().split(";"); if(p[0]!=="RZH1"||!p[1]) return; const k=p[1];
+    if(k==="dx") this.a=true; else if(k==="blu") this.b=true;
+    else if(k==="gonio"||k==="incl"){ this.prog=k==="gonio"?0:1; this.startStab(0); }
+    else if(k==="setr"&&p[2]){ const v=+p[2]; if(v>=1&&v<=2000){ this.R=Math.round(v); if(this.scr===S.SETUP_R) this.startStab(0); } }
+    else if(k==="menu") this.scr=S.MENU;
+    else if(k==="recclr"){ if(this.scr===S.I_REC){ this.recMax=this.recMin=0; this.recHasMax=this.recHasMin=false; }
+      else if(this.scr===S.I_CMP){ this.maxD=this.minD=0; this.hasMaxD=this.hasMinD=false; } }
+    else if(k==="rec"&&(this.scr===S.I_REC||this.scr===S.I_CMP)){ const d=this.live(), mm=this.mm(d), sx=this.scr===S.I_REC;
+      const riga=p[2]==="max"?1:p[2]==="min"?2:(mm>=0?1:2);
+      if(Math.abs(mm)<1) return;
+      if(riga===1){ const rifai=sx?(this.recHasMax&&this.recHasMin):(this.hasMaxD&&this.hasMinD);
+        if(sx){ this.recMax=d; this.recHasMax=true; if(rifai){ this.recMin=0; this.recHasMin=false; } }
+        else { this.maxD=d; this.hasMaxD=true; if(rifai){ this.minD=0; this.hasMinD=false; } } }
+      else { if(sx){ this.recMin=d; this.recHasMin=true; } else { this.minD=d; this.hasMinD=true; } } }
+    else if(k==="setp"&&p[2]&&p[3]){ const v=+p[3], c=(x,a,b)=>Math.min(b,Math.max(a,x));
+      if(p[2]==="ctol") this.CTOL=c(v,.1,3); if(p[2]==="ztol") this.ZTOL=c(v,.1,3); if(p[2]==="zfin") this.ZFIN=c(v,.2,5); }
+    else if(k==="pdef"){ this.CTOL=.5; this.ZTOL=.5; this.ZFIN=1; } }
+  loop(){ const r=this.raw(); this.smooth=this.smooth==null?r:0.9*this.smooth+0.1*r;
+    const a=this.a, b=this.b; this.a=this.b=false;
+    switch(this.scr){
+      case S.LOGO: case S.MENU: if(a){ this.prog=0; this.startStab(0); } break;
+      case S.SETUP_R: if(a) this.startStab(0); if(b) this.scr=S.MENU; break;
+      case S.STAB:
+        if(a){ this.startStab(this.stabMode); break; }
+        if(b){ if(this.stabMode===1) this.goMount(S.I_MOUNT_DX); else if(this.prog===0) this.scr=S.MENU; else this.goMount(S.I_MOUNT_SX); break; }
+        if(this.updStab()){ if(this.stabMode===1){ if(Math.abs(this.mm(this.zeroDx))>this.ZTOL) this.scr=S.I_ZERO_WARN; else this.startCmp(); }
+          else if(this.prog===0) this.scr=S.G_LIVE; else this.startRec(0); }
+        break;
+      case S.G_MOUNT: case S.G_LIVE: if(a) this.startStab(0); if(b) this.scr=S.MENU; break;
+      case S.I_MOUNT_SX: if(a) this.startStab(0); if(b) this.scr=S.MENU; else if(this.montato()) this.startStab(0); break;
+      case S.I_REC: if(a){ this.endRec(); break; } if(b){ this.goMount(this.recSide===0?S.I_MOUNT_SX:S.I_MOUNT_DX); } break;
+      case S.I_MOUNT_DX: if(a||this.montato()){ this.zeroDx=this.live(); this.zeroOkStart=0; this.scr=S.I_ZERO_WARN; break; }
+        if(b) this.startRec(0); break;
+      case S.I_CMP: if(a){ this.scr=S.I_RESULT; break; } if(b) this.goMount(S.I_MOUNT_DX); break;
+      case S.I_ZERO_WARN: this.zeroDx=this.live();
+        if(a){ this.startCmp(); break; } if(b){ this.goMount(S.I_MOUNT_DX); break; }
+        if(Math.abs(this.mm(this.zeroDx))<=this.ZTOL){ if(!this.zeroOkStart) this.zeroOkStart=performance.now(); else if(performance.now()-this.zeroOkStart>=1500) this.startCmp(); }
+        else this.zeroOkStart=0;
+        break;
+      case S.I_RESULT: if(a) this.goMount(S.I_MOUNT_SX); if(b) this.scr=S.MENU; break;
+    } }
+  emit(){ const d=this.live(), c=x=>Math.round(x*100), m=x=>c(this.mm(x));
+    const sf=Math.max(0,Math.min(1,(performance.now()-this.stableStart)/this.STAB_MS));
+    const v=[this.scr,this.prog,this.R,m(d),c(d),this.batt,this.stabMode,Math.round(sf*100),m(this.recMax),m(this.recMin),0,0,
+      m(this.maxS),m(this.minS),m(this.maxD),m(this.minD),this.hasMaxD?1:0,this.hasMinD?1:0,m(this.zeroDx),
+      c(this.CTOL),c(this.ZTOL),c(this.ZFIN),1,this.recHasMax?1:0,this.recHasMin?1:0];
+    const s="RZN1;rzstick;RZXiao;"+(this.num++)+";"+v.join(";")+"\n";
+    for(let i=0;i<s.length;i+=20){ const part=s.slice(i,i+20); setTimeout(()=>this.out(part),0); } }   // a pezzi, come il Bluetooth
+}
+let FAKE=null;
+function demoStart(){
+  if(LINK) closeLink(true);
+  manualClose=false; rxBuf="";
+  FAKE=new FakeXiao(rxFeed);
+  LINK={name:"RZXiao (demo)",demo:true,write:s=>{ if(FAKE) FAKE.cmd(s); return Promise.resolve(); },
+    close:()=>{ if(FAKE){ FAKE.stop(); FAKE=null; } }};
+  conn=true; uiConn(); demoUi(); show("meas");
+}
+function demoUi(){ const on=!!(LINK&&LINK.demo&&FAKE); $("demoCard").hidden=!on; if(!on) return;
+  $("dSurf").value=FAKE.surf; $("dSurfV").textContent=deg1(Math.round(FAKE.surf*100));
+  $("dMove").textContent=t(FAKE.side?"demo_tosx":"demo_todx"); $("dSide").textContent=t(FAKE.side?"demo_ondx":"demo_onsx"); }
+$("dSurf").addEventListener("input",e=>{ if(!FAKE) return; FAKE.surf=+e.target.value; $("dSurfV").textContent=deg1(Math.round(FAKE.surf*100)); });
+$("dZero").addEventListener("click",()=>{ if(!FAKE) return; FAKE.surf=0; demoUi(); });
+$("dMove").addEventListener("click",()=>{ if(!FAKE) return; FAKE.moveSide(); setTimeout(demoUi,1250); });
+
+/* ======================= flusso della misura (come il hub) ======================= */
+let view="home", pop=null, popClose=0, prevScr=-1, risIgnore=0, RIS=null;
+function resetFlow(){ pop=null; popClose=0; prevScr=-1; $("pop").classList.remove("on"); }
+function onState(m){
+  V=m.v;
+  if(!conn) return;
+  if(view==="res"){ if(V[T.SCHERMO]!==S.I_RESULT){ show("meas"); } else { prevScr=V[T.SCHERMO]; return; } }
+  if(view!=="meas"){ prevScr=V[T.SCHERMO]; if(view==="setup") parFill(); uiConn(); return; }
+  if(pop) popUpdate(); else inclUpdate();
+  renderMeas(); uiConn();
+}
+/* inclAggiorna(): apre i popup di fase e il risultato */
+function inclUpdate(){
+  const scr=V[T.SCHERMO], prev=prevScr; prevScr=scr;
+  if(scr===S.STAB) return popOpen("stab");
+  if(prev===S.I_REC&&scr===S.I_MOUNT_DX) return popOpen("sxok");
+  if(prev===S.I_ZERO_WARN&&scr===S.I_CMP) return popOpen("zerook",2500);
+  if(scr===S.I_RESULT){ if(Date.now()<risIgnore) return; RIS=V.slice(); show("res"); }
+}
+function popOpen(p,auto){ if(pop===p) return; pop=p; popClose=auto?Date.now()+auto:0; renderPop(); }
+function popEnd(){ pop=null; popClose=0; $("pop").classList.remove("on"); if(V&&view==="meas"){ inclUpdate(); renderMeas(); } }
+/* popAggiorna() */
+function popUpdate(){
+  const scr=V[T.SCHERMO], now=Date.now();
+  if(pop==="stab"){
+    if(scr===S.I_REC){ pop="taraok"; popClose=now+2500; }
+    else if(scr===S.G_LIVE){ pop="goniook"; popClose=now+2500; }
+    else if(scr===S.I_CMP){ pop="zerook"; popClose=now+2500; }
+    else if(scr!==S.STAB) return popEnd();
+  }
+  if(popClose&&now>=popClose) return popEnd();
+  const exp={taraok:S.I_REC,goniook:S.G_LIVE,sxok:S.I_MOUNT_DX,zerook:S.I_CMP}[pop];
+  if(exp!==undefined&&scr!==exp) return popEnd();
+  prevScr=scr; renderPop();
+}
+function renderPop(){
+  if(!pop||!V){ $("pop").classList.remove("on"); return; }
+  const v=V; let ti="", tx="", a="", b="", bar=false;
+  switch(pop){
+    case "stab": ti=t(v[T.STAB]?"p_stabdx":"p_stab"); tx=t("p_stabx",v[T.STABF]); b=t("b_cancel"); bar=true; break;
+    case "taraok": ti=t("p_zok"); tx=t("p_zokx"); a="OK"; break;
+    case "goniook": ti=t("p_zok"); tx=t("p_gokx"); a="OK"; break;
+    case "sxok": ti=t("p_sxok"); tx=t("p_sxokx",c2(v[T.MAXS]),c2(v[T.MINS])); a=t("b_ready"); b=t("b_resx"); break;
+    case "zerook": ti=t("p_zdx"); tx=t("p_zdxx",c2(v[T.ZERO])); a="OK"; break;
+  }
+  $("popT").textContent=ti; $("popX").textContent=tx;
+  $("popBar").hidden=!bar; $("popBarI").style.width=(bar?v[T.STABF]:0)+"%";
+  $("popA").hidden=!a; $("popA").textContent=a; $("popB").hidden=!b; $("popB").textContent=b;
+  $("popBtns").style.gridTemplateColumns=a&&b?"":"1fr";
+  $("pop").classList.add("on");
+}
+$("popA").addEventListener("click",()=>{ if(pop==="sxok") send("dx"); else popEnd(); });
+$("popB").addEventListener("click",()=>{ if(pop==="stab"||pop==="sxok") send("blu"); });
+
+/* testo, righe e bottoni di ogni schermata (inclAggiorna() + comandi 0x71/0x72 del hub) */
+function scrModel(v){
+  const m={tit:"",l:[],a:null,b:null}, s=v[T.SCHERMO];
+  const ln=(txt,cls)=>m.l.push([txt,cls||""]);
+  switch(s){
+    case S.LOGO: m.tit=t("s_logo"); ln(t("l_logo1")); ln(t("l_logo2")); m.a=["b_next","dx"]; break;
+    case S.MENU: m.tit=t("s_menu"); ln(t("l_menu1")); ln(t("l_menu2")); ln(t("l_menu3")); m.a=["b_gonio","gonio"]; m.b=["b_incl","incl"]; break;
+    case S.SETUP_R: m.tit=t("s_setr"); ln(t(v[T.PROG]?"l_setr1i":"l_setr1g")); ln(t("l_setr2")); ln(t("l_setr3")); m.a=["b_confr","#setr"]; m.b=["b_menu","menu"]; break;
+    case S.STAB: m.tit=t("s_stab"); ln(t("l_stab1")); ln(t("l_prog",v[T.STABF])); m.a=["b_restart","dx"]; m.b=["b_cancel","blu"]; break;
+    case S.G_MOUNT: m.tit=t("s_gonio"); ln(t("l_gm1")); ln(t("l_gm2")); m.a=["b_zero","dx"]; m.b=["b_menu","blu"]; break;
+    case S.G_LIVE: m.tit=t("s_glive"); ln(t("l_gl1",v[T.R])); ln(t("l_gl2")); ln(t("l_gl3")); m.a=["b_rezero","dx"]; m.b=["b_menu","menu"]; break;
+    case S.I_MOUNT_SX: m.tit=t("s_isx"); ln(t("l_isx1")); ln(t("l_isx2")); ln(t("l_isx3")); m.a=["b_zeronow","dx"]; m.b=["b_menu","menu"]; break;
+    case S.I_REC: case S.I_CMP: {
+      const sx=s===S.I_REC, hMax=!!(sx?v[T.HAMAXS]:v[T.HAMAXD]), hMin=!!(sx?v[T.HAMINS]:v[T.HAMIND]), tol=v[T.TOLCMP];
+      m.tit=t(sx?"s_irec":"s_icmp");
+      if(sx){ hMax?ln(t("l_max",c2(v[T.RECMAX]))):ln(t("l_maxno"),"mut"); hMin?ln(t("l_min",c2(v[T.RECMIN]))):ln(t("l_minno"),"mut"); }
+      else [["Max",v[T.MAXS],v[T.MAXD],hMax],["min",v[T.MINS],v[T.MIND],hMin]].forEach(([n,a,d,h])=>{
+        if(!h) ln(t("l_cmp",n,c2(a),"…"),"mut");
+        else { const dd=iDx(a,d); ln(t("l_cmp",n,c2(a),c2(dd)),Math.abs(iDiff(a,dd))<=tol?"ok":"bad"); } });
+      if(hMax&&hMin){ ln(t("l_both"),"ok"); m.a=[sx?"b_next":"b_result","dx"]; m.b=["b_repeat","recclr"]; }
+      else { const mx=iRecMax(v,s); ln(t(mx?"l_gomax":"l_gomin")); m.a=[mx?"b_recmax":"b_recmin",mx?"rec;max":"rec;min"]; m.b=["b_back","blu"]; }
+      break; }
+    case S.I_MOUNT_DX: m.tit=t("s_idx"); ln(t("l_idx1",c2(v[T.MAXS]),c2(v[T.MINS])),"sx"); ln(t("l_idx2")); ln(t("l_idx3")); m.a=["b_ready","dx"]; m.b=["b_resx","blu"]; break;
+    case S.I_ZERO_WARN: { const z=v[T.ZERO], ok=Math.abs(z)<=v[T.TOLZERO];
+      m.tit=t("s_izw"); ln(t("l_izw1",c2(z)),ok?"ok":"bad"); ln(t("l_izw2")); ln(t(ok?"l_izw3ok":"l_izw3"),ok?"ok":"");
+      m.a=["b_cont","dx"]; m.b=["b_repos","blu"]; break; }
+    case S.I_RESULT: m.tit=t("res_t"); m.a=["b_result","#res"]; break;
+    default: m.tit="RZXiao";
+  }
+  return m;
+}
+let MODEL=null;
+function renderMeas(){
+  if(view!=="meas") return;
+  let m;
+  if(!conn||!V){
+    m={tit:t(connecting?"connecting":"s_off"),l:connecting?[]:[[t("l_off1"),"bad"],[t("l_off2"),""]],a:connecting||(LINK&&LINK.demo)?null:["reconnect","#reconnect"],b:null};
+    $("mBig").textContent="--"; $("mDeg").innerHTML="&nbsp;";
+  } else {
+    m=scrModel(V); const s=V[T.SCHERMO];
+    const idle=s===S.LOGO||s===S.MENU||s===S.SETUP_R;
+    $("mBig").textContent=idle?"--":c2(V[T.MM],true); $("mDeg").textContent=idle?" ":deg1(V[T.GRADI]);
+    const r=$("mR"); if(document.activeElement!==r&&+r.value!==V[T.R]) r.value=V[T.R];
+  }
+  MODEL=m;
+  $("mTitT").textContent=m.tit;
+  for(let i=0;i<3;i++){ const e=$("l"+(i+1)), x=m.l[i]; e.textContent=x?x[0]:""; e.className=x?x[1]:""; }
+  const b4=$("l4");
+  if(conn&&V){ const bt=V[T.BATT]; b4.textContent=bt<0?t("batt_na"):t("batt",bt); b4.className="bat"+(bt>=0&&bt<=15?" bad":""); } else { b4.textContent=""; }
+  $("bA").hidden=!m.a; if(m.a) $("bA").textContent=t(m.a[0]);
+  $("bB").hidden=!m.b; if(m.b) $("bB").textContent=t(m.b[0]);
+  $("mBtns").classList.toggle("one",!(m.a&&m.b));
+  $("mR").disabled=!conn;
+}
+function doCmd(c){
+  if(!c) return;
+  if(c==="#reconnect") return bleReconnect();
+  if(c==="#res"){ if(V){ RIS=V.slice(); show("res"); } return; }
+  if(c==="#setr"){ const r=Math.round(+$("mR").value); if(r>=1&&r<=2000) send("setr;"+r); else msg(t("r_inv"),t("r_bad"),{err:true}); return; }
+  send(c);
+}
+$("bA").addEventListener("click",()=>doCmd(MODEL&&MODEL.a&&MODEL.a[1]));
+$("bB").addEventListener("click",()=>doCmd(MODEL&&MODEL.b&&MODEL.b[1]));
+/* R: si manda alla XIAO appena cambia (in qualsiasi schermata, come il hub) */
+$("mR").addEventListener("change",()=>{ if(!V) return; const r=Math.round(+$("mR").value);
+  if(!(r>=1&&r<=2000)){ msg(t("r_inv"),t("r_bad"),{err:true}); $("mR").value=V[T.R]; return; }
+  if(r!==V[T.R]&&V[T.SCHERMO]!==S.SETUP_R) send("setr;"+r); });
+$("mR").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
+
+/* ======================= risultato (pagina 13) ======================= */
+function renderRes(){
+  if(!RIS) return;
+  const v=RIS, tol=v[T.TOLCMP];
+  $("rXs").textContent=c2(v[T.MAXS],true); $("rNs").textContent=c2(v[T.MINS],true);
+  [[v[T.HAMAXD],v[T.MAXS],v[T.MAXD],"rXd","rXf"],[v[T.HAMIND],v[T.MINS],v[T.MIND],"rNd","rNf"]].forEach(([h,s,d,td,tf])=>{
+    if(!h){ $(td).textContent="–"; $(tf).textContent="–"; $(tf).className="mut"; return; }
+    const dd=iDx(s,d), df=iDiff(s,dd); $(td).textContent=c2(dd,true); $(tf).textContent=c2(df,true); $(tf).className=Math.abs(df)<=tol?"ok":"bad"; });
+  const z=v[T.ZERO], ok=Math.abs(z)<v[T.ZEROFIN];
+  $("rZ").textContent=c2(z,true)+" mm"; $("rZs").textContent=t(ok?"z_ok":"z_bad"); $("rZs").className="st "+(ok?"ok":"bad");
+  $("rTol").textContent=t("res_tol",c2(tol)); $("rR").textContent=t("res_r",v[T.R]);
+  $("rNew").disabled=$("rMenu").disabled=!conn;
+}
+$("rNew").addEventListener("click",()=>{ RIS=null; risIgnore=Date.now()+1000; send("dx"); show("meas"); });
+$("rMenu").addEventListener("click",()=>{ RIS=null; risIgnore=Date.now()+1000; send("blu"); show("meas"); });
+$("rSave").addEventListener("click",saveOpen);
+
+/* ======================= salvataggio (pagina 14) e archivio ======================= */
+const HDR="data;ora;id_modello;modello;superficie;R_mm;max_sx_mm;max_dx_mm;diff_max_mm;min_sx_mm;min_dx_mm;diff_min_mm;zero_dx_sx_mm;uid";
+let ROWS=ls("ang_rows",[]);             // misure salvate sul telefono (drv = già sul Drive)
+let MODELS=ls("ang_models",[]);         // [{id,name}] da «RZ Dati/modelli.json»
+let svSup=ls("ang_sup",0);
+const saveRows=()=>lsSet("ang_rows",ROWS);
+function csvRow(r){ const c=x=>x==null?"":cc(x), cl=s=>String(s).replace(/[;\r\n]/g,",");
+  return [r.data,r.ora,cl(r.id||""),cl(r.nome),r.sup,r.R,c(r.maxS),c(r.maxD),c(r.maxD==null?null:iDiff(r.maxS,r.maxD)),
+    c(r.minS),c(r.minD),c(r.minD==null?null:iDiff(r.minS,r.minD)),c(r.zero),r.uid].join(";"); }
+function modelNames(){ const a=MODELS.map(m=>m.name); ROWS.forEach(r=>{ if(r.nome&&!a.includes(r.nome)) a.push(r.nome); }); return a.sort((x,y)=>x.localeCompare(y)); }
+function saveOpen(){
+  if(!RIS) return;
+  $("mlist").innerHTML=modelNames().map(n=>`<option value="${esc(n)}">`).join("");
+  $("svModel").value=ls("ang_lastmod","");
+  svSupDraw(); svSum(); $("saveM").classList.add("on");
+}
+function svSupDraw(){ $("svSup").innerHTML=SUPS.map((s,i)=>`<button type="button" data-sup="${i}" class="${i===svSup?"on":""}">${esc(s[LI()])}</button>`).join(""); }
+$("svSup").addEventListener("click",e=>{ const b=e.target.closest("button[data-sup]"); if(!b) return; svSup=+b.dataset.sup; lsSet("ang_sup",svSup); svSupDraw(); });
+function svSum(){ const v=RIS; const d=(h,s,x)=>h?c2(iDx(s,x)):"–";
+  $("svSum").textContent=`R ${v[T.R]}   Max ${c2(v[T.MAXS])} / ${d(v[T.HAMAXD],v[T.MAXS],v[T.MAXD])}   min ${c2(v[T.MINS])} / ${d(v[T.HAMIND],v[T.MINS],v[T.MIND])}`; }
+$("svCancel").addEventListener("click",()=>$("saveM").classList.remove("on"));
+$("svOk").addEventListener("click",()=>{
+  const nome=$("svModel").value.trim();
+  if(!nome){ $("svModel").focus(); return toast(t("need_model")); }
+  const v=RIS, now=new Date(), p=n=>String(n).padStart(2,"0");
+  const mod=MODELS.find(m=>m.name.toLowerCase()===nome.toLowerCase());   // come nomeArchivio() del hub: id solo se il nome è di un modello
+  const r={uid:"angle-"+now.getTime(),data:`${p(now.getDate())}/${p(now.getMonth()+1)}/${now.getFullYear()}`,ora:`${p(now.getHours())}:${p(now.getMinutes())}`,
+    id:mod?mod.id:"",nome:mod?mod.name:nome,sup:SUPS[svSup][0],R:v[T.R],
+    maxS:v[T.MAXS],maxD:v[T.HAMAXD]?iDx(v[T.MAXS],v[T.MAXD]):null,minS:v[T.MINS],minD:v[T.HAMIND]?iDx(v[T.MINS],v[T.MIND]):null,
+    zero:v[T.ZERO],tol:v[T.TOLCMP],drv:false};
+  ROWS.push(r); saveRows(); lsSet("ang_lastmod",r.nome);
+  $("saveM").classList.remove("on");
+  msg(t("saved"),t("saved_x",r.nome,SUPS[svSup][LI()]));
+  homeBadge();
+  if(gdOk()) drvSend(true);
+});
+function renderArch(){
+  const rows=ROWS.slice().reverse();
+  $("archN").textContent=rows.length?String(rows.length):"";
+  $("archList").innerHTML=rows.length?rows.map(r=>{
+    const tol=r.tol||50, f=(s,d)=>d==null?"–":`<span class="${Math.abs(iDiff(s,d))<=tol?"ok":"bad"}">${c2(d)}</span>`;
+    const sup=(SUPS.find(s=>s[0]===r.sup)||[r.sup])[LI()]||r.sup;
+    return `<div class="mrow"><div class="tx"><b>${esc(r.nome)} · ${esc(sup)}<span class="badge${r.drv?" on":""}">${r.drv?t("on_drive"):"📱"}</span></b>
+      <span class="muted">${esc(r.data)} ${esc(r.ora)} · R ${r.R}</span>
+      <div class="vals">Max ${c2(r.maxS)} / ${f(r.maxS,r.maxD)} · min ${c2(r.minS)} / ${f(r.minS,r.minD)} · zero ${c2(r.zero)}</div></div>
+      <button class="del" data-del="${esc(r.uid)}" aria-label="${esc(t("del"))}">✕</button></div>`; }).join("")
+    :`<p class="muted">${esc(t("arch_empty"))}</p>`;
+  $("archExport").disabled=!rows.length;
+  drvUi();
+}
+$("archList").addEventListener("click",async e=>{ const b=e.target.closest("button[data-del]"); if(!b) return;
+  if(!await msg(t("del_q"),t("del_qx"),{no:t("cancel"),ok:t("del"),danger:true})) return;
+  ROWS=ROWS.filter(r=>r.uid!==b.dataset.del); saveRows(); renderArch(); homeBadge(); });
+$("archExport").addEventListener("click",async()=>{
+  const txt="﻿"+HDR+"\r\n"+ROWS.map(r=>csvRow(r)+"\r\n").join(""), name="escursioni-rzangle.csv";
+  const blob=new Blob([txt],{type:"text/csv"});
+  try{ const f=new File([blob],name,{type:"text/csv"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:name}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+});
+
+/* ======================= Google Drive «RZ Dati» (stesso progetto Google di RZ Ballast e Flight Dashboard) =======================
+   OAuth senza librerie (la CSP non le ammette): redirect a Google, il token torna in #access_token e dura circa un'ora.
+   Origine autorizzata https://rzannori.github.io; redirect da aggiungere nel progetto: https://rzannori.github.io/RZ_Angle/ */
+const GD={cid:"903204161294-4qaf9ckt8vn7c2prp5a25idkfl02ut9c.apps.googleusercontent.com",scope:"https://www.googleapis.com/auth/drive",api:"https://www.googleapis.com",dir:"RZ Dati"};
+let gd=ls("ang_drive",{})||{}, gdMsg="", gdErr=false, gdBusy=false;
+const gdSave=()=>lsSet("ang_drive",gd);
+const gdOk=()=>!!gd.tok&&gd.exp>Date.now()+60000;
+async function gdConnect(){
+  if(conn&&LINK&&!LINK.demo&&!await msg(t("drv_connect"),t("drv_leave"),{no:t("cancel"),ok:"OK"})) return;
+  gd.state=Math.random().toString(36).slice(2)+Date.now().toString(36); gdSave();
+  location.href="https://accounts.google.com/o/oauth2/v2/auth?"+new URLSearchParams({client_id:GD.cid,redirect_uri:location.origin+location.pathname.replace(/index\.html$/,""),
+    response_type:"token",scope:GD.scope,include_granted_scopes:"true",state:gd.state}).toString();
+}
+let gdBack=false;
+(()=>{ const h=location.hash; if(!/(^|[#&])(access_token|error)=/.test(h)) return;
+  const q=new URLSearchParams(h.slice(1)); history.replaceState(null,"",location.pathname+location.search);
+  const ok=gd.state&&q.get("state")===gd.state; delete gd.state;
+  if(ok&&q.get("access_token")){ gd.tok=q.get("access_token"); gd.exp=Date.now()+(+q.get("expires_in")||3600)*1000; gdBack=true; }
+  else { gdMsg=t("drv_noauth"); gdErr=true; gdBack=true; }
+  gdSave(); })();
+async function gdF(u,opt){ opt=opt||{};
+  const r=await fetch(GD.api+u,Object.assign({},opt,{headers:Object.assign({Authorization:"Bearer "+gd.tok},opt.headers||{})}));
+  if(r.status===401){ gd.tok=null; gdSave(); throw new Error("auth"); }
+  if(!r.ok) throw new Error("HTTP "+r.status); return r; }
+const gdQ=x=>x.replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+async function gdFind(name,parent,folder){
+  const q="name='"+gdQ(name)+"' and '"+parent+"' in parents and trashed=false"+(folder?" and mimeType='application/vnd.google-apps.folder'":"");
+  const r=await gdF("/drive/v3/files?q="+encodeURIComponent(q)+"&fields=files(id,name)&spaces=drive&pageSize=10&orderBy=createdTime");
+  return ((await r.json()).files||[])[0]||null; }
+async function gdFolder(name,parent){ const f=await gdFind(name,parent,true); if(f) return f.id;
+  const r=await gdF("/drive/v3/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,mimeType:"application/vnd.google-apps.folder",parents:[parent]})});
+  return (await r.json()).id; }
+async function gdPutFile(id,name,parent,blob){ const type=blob.type||"application/octet-stream";
+  if(id){ await gdF("/upload/drive/v3/files/"+encodeURIComponent(id)+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":type},body:blob}); return id; }
+  const b="rzang"+Date.now().toString(36);
+  const body=new Blob(["--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name,parents:[parent]})+"\r\n--"+b+"\r\nContent-Type: "+type+"\r\n\r\n",blob,"\r\n--"+b+"--"]);
+  const r=await gdF("/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body});
+  return (await r.json()).id; }
+/* aggiunge a «RZ Dati/misure/escursioni.csv» le righe che non ci sono ancora (confronto con uid), come lo sportello RZDati.gs */
+async function gdPush(){
+  const pend=ROWS.filter(r=>!r.drv); if(!pend.length) return 0;
+  const dir=await gdFolder(GD.dir,"root"), mis=await gdFolder("misure",dir), f=await gdFind("escursioni.csv",mis);
+  let txt=f?await (await gdF("/drive/v3/files/"+encodeURIComponent(f.id)+"?alt=media")).text():"";
+  if(txt.charCodeAt(0)===0xFEFF) txt=txt.slice(1);
+  if(!txt.trim()) txt=HDR+"\r\n";
+  if(!/\n$/.test(txt)) txt+="\r\n";
+  let n=0;
+  pend.forEach(r=>{ if(txt.indexOf(";"+r.uid+"\r\n")<0&&txt.indexOf(";"+r.uid+"\n")<0){ txt+=csvRow(r)+"\r\n"; n++; } });
+  if(n) await gdPutFile(f&&f.id,"escursioni.csv",mis,new Blob(["﻿"+txt],{type:"text/csv"}));
+  pend.forEach(r=>{ r.drv=true; }); saveRows(); return n;
+}
+async function gdModels(){
+  const dir=await gdFolder(GD.dir,"root"), f=await gdFind("modelli.json",dir); if(!f) return 0;
+  const d=await (await gdF("/drive/v3/files/"+encodeURIComponent(f.id)+"?alt=media")).json();
+  MODELS=(Array.isArray(d.models)?d.models:[]).filter(m=>m&&!m.deleted&&typeof m.name==="string"&&m.name.trim())
+    .map(m=>({id:String(m.id||""),name:m.name.trim()})).sort((a,b)=>a.name.localeCompare(b.name));
+  lsSet("ang_models",MODELS); return MODELS.length;
+}
+async function drvRun(fn){ if(gdBusy) return; gdBusy=true; gdErr=false; gdMsg=t("drv_busy"); drvUi();
+  try{ gdMsg=await fn(); }catch(e){ gdErr=true; gdMsg=e.message==="auth"?t("drv_exp"):t("drv_err")+" "+e.message; }
+  gdBusy=false; drvUi(); if(view==="arch") renderArch(); homeBadge(); }
+function drvSend(quiet){ return drvRun(async()=>{ const n=await gdPush(); if(quiet&&n) toast(t("drv_sent",n)); return n?t("drv_sent",n):t("drv_none"); }); }
+function drvModels(){ return drvRun(async()=>t("drv_mods",await gdModels())); }
+function drvUi(){
+  const ok=gdOk(), pend=ROWS.filter(r=>!r.drv).length;
+  let s=ok?t("drv_ok",Math.round((gd.exp-Date.now())/60000)):(gd.exp?t("drv_exp"):t("drv_not"));
+  if(pend) s+=" "+t("drv_pend",pend);
+  if(gdMsg) s+="\n"+gdMsg;
+  $("drvSt").textContent=s; $("drvSt").style.whiteSpace="pre-line"; $("drvSt").className=gdErr?"bad":"muted";
+  $("drvConnect").hidden=ok; $("drvBtns").hidden=!ok;
+  $("drvSend").disabled=$("drvModels").disabled=gdBusy;
+}
+$("drvConnect").addEventListener("click",gdConnect);
+$("drvSend").addEventListener("click",()=>drvSend(false));
+$("drvModels").addEventListener("click",drvModels);
+
+/* ======================= Setup: colori (come RZ Ballast), lingua, parametri della XIAO ======================= */
+const BGS={light:{bg:"#e9eff5",card:"#ffffff",ink:"#0f2233",muted:"#6b7f93",line:"#e3eaf1"},sand:{bg:"#f2ebdf",card:"#fffdf8",ink:"#2b2418",muted:"#8a7d68",line:"#e8dfce"},
+  dark:{bg:"#06111b",card:"#102030",ink:"#e8f0f7",muted:"#8da3b8",line:"#1d3145"},black:{bg:"#000000",card:"#151515",ink:"#f2f2f2",muted:"#9a9a9a",line:"#2a2a2a"}};
+const ACCS=["#19b956","#0b7bd6","#f08a00","#e0405a","#8e44ad","#00a5b5"];
+const BARS={blue:["#0c1e30","#14405f"],char:["#161616","#3a3a3a"],forest:["#0d2b1f","#1c5a3f"],wine:["#2a0f18","#5a1f33"],navy:["#0b2a6f","#1565c0"]};
+let TH=Object.assign({bg:"light",acc:"#19b956",bar:"blue"},ls("ang_theme",{}));
+function applyTheme(){ const r=document.documentElement.style, b=BGS[TH.bg]||BGS.light, h=BARS[TH.bar]||BARS.blue, dark=TH.bg==="dark"||TH.bg==="black";
+  r.setProperty("--bg",b.bg); r.setProperty("--card",b.card); r.setProperty("--ink",b.ink); r.setProperty("--muted",b.muted); r.setProperty("--line",b.line);
+  r.setProperty("--acc",TH.acc); r.setProperty("--h1",h[0]); r.setProperty("--h2",h[1]);
+  r.setProperty("--ok",dark?"#2ee884":"#17a34a"); r.setProperty("--bad",dark?"#ff5d52":"#dc3f3f"); r.setProperty("--sx",dark?"#6cb6ff":"#2d7fd4");
+  r.colorScheme=dark?"dark":"light";
+  const mt=document.querySelector("meta[name=theme-color]"); if(mt) mt.content=h[0];
+  lsSet("ang_theme",TH);
+  $("swbg").innerHTML=Object.keys(BGS).map(k=>`<button class="sw bgsw ${TH.bg===k?"on":""}" data-bg="${k}" style="background:${BGS[k].bg};color:${BGS[k].ink}">${esc(t("bg_"+k))}</button>`).join("");
+  $("swacc").innerHTML=ACCS.map(c=>`<button class="sw ${TH.acc===c?"on":""}" data-acc="${c}" style="background:${c}" aria-label="${c}"></button>`).join("");
+  $("swbar").innerHTML=Object.keys(BARS).map(k=>`<button class="sw ${TH.bar===k?"on":""}" data-bar="${k}" style="background:linear-gradient(135deg,${BARS[k][0]},${BARS[k][1]})" aria-label="${k}"></button>`).join(""); }
+document.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.bg){ TH.bg=b.dataset.bg; applyTheme(); } else if(b.dataset.acc){ TH.acc=b.dataset.acc; applyTheme(); } else if(b.dataset.bar){ TH.bar=b.dataset.bar; applyTheme(); }
+  else if(b.dataset.lang) setLang(b.dataset.lang);
+  else if(b.dataset.h) msg(t(b.dataset.h==="h_meas"?"h_meas":b.dataset.h==="h_res"?"res_t":b.dataset.h==="h_drive"?"drive_t":"xpar"),t(b.dataset.h+"x"));
+});
+const PAR=[["pCtol","ctol",T.TOLCMP,.1,3],["pZtol","ztol",T.TOLZERO,.1,3],["pZfin","zfin",T.ZEROFIN,.2,5]];
+let parShown=false;
+function parFill(force){ const on=conn&&!!V; $("parOff").hidden=on;
+  ["pSend","ledOn","ledOff","pDef"].concat(PAR.map(p=>p[0])).forEach(id=>{ $(id).disabled=!on; });
+  if(on&&(force||!parShown)){ PAR.forEach(([id,,i])=>{ $(id).value=(V[i]/100).toFixed(2); }); parShown=true; } }
+$("pSend").addEventListener("click",()=>{ let bad=false;
+  PAR.forEach(([id,k,,lo,hi])=>{ const x=+String($(id).value).replace(",","."); if(!(x>=lo&&x<=hi)){ bad=true; return; } send("setp;"+k+";"+x.toFixed(2)); });
+  if(bad) return msg("?",PAR.map(([,k,,lo,hi])=>`${k}: ${lo}–${hi} mm`).join("\n"),{err:true});
+  toast(t("p_sent")); setTimeout(()=>parFill(true),900); });
+$("ledOn").addEventListener("click",()=>{ send("snd;1"); toast(t("p_sent")); });
+$("ledOff").addEventListener("click",()=>{ send("snd;0"); toast(t("p_sent")); });
+$("pDef").addEventListener("click",async()=>{ if(!await msg(t("pdef_q"),t("pdef_x"),{no:t("cancel"),ok:"OK",danger:true})) return; send("pdef"); toast(t("p_sent")); setTimeout(()=>parFill(true),900); });
+
+/* ======================= guida ======================= */
+const GUIDE=[
+`<h3>1 · Che cos’è</h3><p>RZ Angle legge e comanda dal telefono l’incidenzimetro <b>RZXiao</b> (Seeed XIAO nRF52840 Sense) via <b>Bluetooth</b>, senza il hub. Fa le stesse cose del hub: <b>Goniometro</b> (mm e gradi) ed <b>Escursioni</b> SX/DX con zero DX, risultato e salvataggio.</p>
+<h3>2 · Quale browser</h3><ul><li><b>Android</b>: Chrome. Dal menu ⋮ → «Installa app» o «Aggiungi a schermata Home» per averla come icona.</li><li><b>iPhone / iPad</b>: Safari (e anche Chrome per iPhone) <b>non</b> possono usare il Bluetooth dalle pagine web. Installa l’app gratuita <b>Bluefy – Web BLE Browser</b> dall’App Store, apri in Bluefy l’indirizzo <code>rzannori.github.io/RZ_Angle</code> e salvalo nei <b>preferiti di Bluefy</b>. L’icona «Aggiungi a Home» di Safari non serve: si apre sempre senza Bluetooth.</li><li><b>Computer</b>: Chrome o Edge.</li></ul>
+<h3>3 · Collegare la XIAO</h3><ol><li>Accendi la XIAO (LED blu lampeggiante = in attesa).</li><li>Il hub deve essere <b>spento</b> o non collegato alla XIAO: la XIAO accetta <b>una sola connessione alla volta</b>.</li><li>Premi «Collega RZXiao», scegli <b>RZXiao</b> nell’elenco e conferma. Il LED diventa verde.</li><li>Se il collegamento cade, l’app prova da sola a ricollegarsi; altrimenti premi «Ricollega».</li></ol>
+<h3>4 · Goniometro</h3><p>Menu → <b>Goniometro</b>: lascia la superficie ferma al neutro, lo zero si fa da solo in 2 secondi. Poi muovi la superficie: il numero grande sono i mm al bordo d’uscita, sotto i gradi. <b>R</b> (cerniera → punto di appoggio) si cambia nel campo R in qualsiasi momento.</p>
+<h3>5 · Escursioni SX / DX</h3><ol><li>Menu → <b>Escursioni</b> con la XIAO sulla superficie <b>SX</b> al neutro: zero automatico.</li><li>Fondo corsa in su → <b>Registra Max</b>; fondo corsa in giù → <b>Registra min</b> (la riga la sceglie l’app, non il segno). Poi <b>Avanti</b> (o <b>Ripeti</b>).</li><li>Sposta la XIAO sulla <b>DX</b> al neutro e lasciala ferma: l’app se ne accorge da sola. Sulla DX non si rifà lo zero: porta a 0 la differenza col <b>trim del radiocomando</b>; entro tolleranza si prosegue da soli (oppure «Continua»).</li><li>Registra Max e min della DX: <b>verde</b> = uguale alla SX entro la tolleranza, <b>rosso</b> = diversa. Poi <b>Risultato</b>.</li></ol>
+<h3>6 · Risultato e salvataggio</h3><p>La tabella mostra Max e min di SX e DX (i valori DX col segno della SX, perché sulla DX la XIAO è montata girata) e la differenza |DX| − |SX|. <b>Salva</b>: scegli il modello e la superficie (Alettoni, Flap, Elevatore, Timone, V-tail, Crow/butterfly). La misura resta sul telefono (Archivio) e, con Google Drive collegato, va anche in <code>RZ Dati / misure / escursioni.csv</code>, lo stesso file del hub. Dall’Archivio si esporta un CSV per Excel.</p>
+<h3>7 · Google Drive</h3><p>Archivio → «Collega Google Drive» con l’<b>account del modellismo</b>. Il collegamento dura circa un’ora. La pagina passa da Google, quindi il Bluetooth si interrompe: collega il Drive prima di misurare o a misure finite. Su iPhone, se Google non accetta l’accesso da Bluefy, le misure restano sul telefono: si esportano col CSV.</p>
+<h3>8 · Setup</h3><p>Lingua, colori dell’app e <b>parametri della XIAO</b> (tolleranza SX/DX, tolleranza dello zero DX, zero fuori tolleranza nel risultato, lampi del LED, valori predefiniti). Asse e verso della XIAO sono già impostati e salvati nella XIAO.</p>
+<h3>9 · Prova senza XIAO</h3><p>«Prova con la XIAO finta (demo)»: una XIAO simulata con la stessa logica di quella vera. Il cursore fa da superficie; «Sposta sulla DX» simula lo spostamento (con uno zero diverso di circa 1 mm da correggere col cursore, come col trim).</p>
+<h3>10 · Cosa serve</h3><ul><li>Seeed <b>XIAO nRF52840 Sense</b> con firmware RZXiao V2.0 o successivo.</li><li>LiPo 1S 3,7 V con protezione (es. 401520, circa 100 mAh) e interruttore SS12D00G3 sul +. La XIAO si ricarica dal connettore USB-C.</li><li>Un supporto che tenga la XIAO appoggiata sulla superficie, alla distanza R dalla cerniera.</li></ul>`,
+`<h3>1 · What it is</h3><p>RZ Angle reads and drives the <b>RZXiao</b> incidence meter (Seeed XIAO nRF52840 Sense) from the phone via <b>Bluetooth</b>, without the hub. It does what the hub does: <b>Protractor</b> (mm and degrees) and left/right <b>Throws</b> with right zero, result and saving.</p>
+<h3>2 · Which browser</h3><ul><li><b>Android</b>: Chrome. Menu ⋮ → «Install app» or «Add to Home screen» to get an icon.</li><li><b>iPhone / iPad</b>: Safari (and Chrome for iPhone too) <b>cannot</b> use Bluetooth from web pages. Install the free app <b>Bluefy – Web BLE Browser</b> from the App Store, open <code>rzannori.github.io/RZ_Angle</code> in Bluefy and add it to <b>Bluefy’s bookmarks</b>. Safari’s «Add to Home Screen» icon is no use: it always opens without Bluetooth.</li><li><b>Computer</b>: Chrome or Edge.</li></ul>
+<h3>3 · Connecting the XIAO</h3><ol><li>Switch on the XIAO (blinking blue LED = waiting).</li><li>The hub must be <b>off</b> or not connected to the XIAO: the XIAO accepts <b>one connection at a time</b>.</li><li>Tap «Connect RZXiao», choose <b>RZXiao</b> in the list and confirm. The LED turns green.</li><li>If the connection drops, the app tries to reconnect by itself; otherwise tap «Reconnect».</li></ol>
+<h3>4 · Protractor</h3><p>Menu → <b>Protractor</b>: keep the surface still at neutral, zeroing takes 2 seconds by itself. Then move the surface: the big number is the trailing edge travel in mm, degrees below. <b>R</b> (hinge → resting point) can be changed in the R field at any time.</p>
+<h3>5 · Left / right throws</h3><ol><li>Menu → <b>Throws</b> with the XIAO on the <b>left</b> surface at neutral: automatic zero.</li><li>Full travel up → <b>Record Max</b>; full travel down → <b>Record min</b> (the app chooses the row, not the sign). Then <b>Next</b> (or <b>Repeat</b>).</li><li>Move the XIAO to the <b>right</b> surface at neutral and leave it still: the app notices by itself. No new zero on the right: bring the difference to 0 with the <b>transmitter trim</b>; within tolerance it goes on by itself (or «Continue»).</li><li>Record Max and min on the right: <b>green</b> = same as left within tolerance, <b>red</b> = different. Then <b>Result</b>.</li></ol>
+<h3>6 · Result and saving</h3><p>The table shows Max and min of left and right (right values with the left’s sign, since on the right the XIAO is mounted flipped) and the difference |R| − |L|. <b>Save</b>: choose the model and the surface. The measurement stays on the phone (Archive) and, with Google Drive connected, also goes to <code>RZ Dati / misure / escursioni.csv</code>, the same file as the hub. The Archive exports a CSV for Excel.</p>
+<h3>7 · Google Drive</h3><p>Archive → «Connect Google Drive» with the <b>RC account</b>. The connection lasts about one hour. The page goes through Google, so Bluetooth is interrupted: connect the Drive before or after measuring. On iPhone, if Google refuses the sign-in from Bluefy, measurements stay on the phone: export them as CSV.</p>
+<h3>8 · Setup</h3><p>Language, app colors and <b>XIAO parameters</b> (left/right tolerance, right zero tolerance, zero out of tolerance in the result, LED flashes, defaults). The XIAO’s axis and direction are already set and saved in the XIAO.</p>
+<h3>9 · Trying without a XIAO</h3><p>«Try with the simulated XIAO (demo)»: a simulated XIAO with the same logic as the real one. The slider acts as the surface; «Move to right» simulates moving it (with a zero off by about 1 mm to fix with the slider, as with the trim).</p>
+<h3>10 · What you need</h3><ul><li>Seeed <b>XIAO nRF52840 Sense</b> with RZXiao firmware V2.0 or later.</li><li>1S 3.7 V LiPo with protection (e.g. 401520, about 100 mAh) and an SS12D00G3 switch on the +. The XIAO charges from its USB-C port.</li><li>A holder keeping the XIAO on the surface at distance R from the hinge.</li></ul>`,
+`<h3>1 · Qu’est-ce que c’est</h3><p>RZ Angle lit et commande depuis le téléphone l’incidencemètre <b>RZXiao</b> (Seeed XIAO nRF52840 Sense) via <b>Bluetooth</b>, sans le hub. Il fait comme le hub : <b>Goniomètre</b> (mm et degrés) et <b>Débattements</b> G/D avec zéro D, résultat et enregistrement.</p>
+<h3>2 · Quel navigateur</h3><ul><li><b>Android</b> : Chrome. Menu ⋮ → « Installer l’application » ou « Ajouter à l’écran d’accueil ».</li><li><b>iPhone / iPad</b> : Safari (et aussi Chrome pour iPhone) <b>ne peuvent pas</b> utiliser le Bluetooth depuis les pages web. Installez l’app gratuite <b>Bluefy – Web BLE Browser</b> (App Store), ouvrez <code>rzannori.github.io/RZ_Angle</code> dans Bluefy et ajoutez-la aux <b>favoris de Bluefy</b>. L’icône « Sur l’écran d’accueil » de Safari ne sert pas : elle s’ouvre toujours sans Bluetooth.</li><li><b>Ordinateur</b> : Chrome ou Edge.</li></ul>
+<h3>3 · Connecter la XIAO</h3><ol><li>Allumez la XIAO (LED bleue clignotante = en attente).</li><li>Le hub doit être <b>éteint</b> ou non connecté à la XIAO : la XIAO n’accepte <b>qu’une connexion à la fois</b>.</li><li>Touchez « Connecter RZXiao », choisissez <b>RZXiao</b> dans la liste et confirmez. La LED devient verte.</li><li>Si la connexion tombe, l’app se reconnecte seule ; sinon touchez « Reconnecter ».</li></ol>
+<h3>4 · Goniomètre</h3><p>Menu → <b>Goniomètre</b> : laissez la gouverne immobile au neutre, le zéro se fait seul en 2 secondes. Bougez ensuite la gouverne : le grand nombre est le déplacement du bord de fuite en mm, les degrés en dessous. <b>R</b> (charnière → point d’appui) se modifie à tout moment dans le champ R.</p>
+<h3>5 · Débattements G / D</h3><ol><li>Menu → <b>Débattements</b> avec la XIAO sur la gouverne <b>G</b> au neutre : zéro automatique.</li><li>Butée haute → <b>Enregistrer Max</b> ; butée basse → <b>Enregistrer min</b> (la ligne est choisie par l’app, pas par le signe). Puis <b>Suivant</b> (ou <b>Recommencer</b>).</li><li>Déplacez la XIAO sur la gouverne <b>D</b> au neutre et laissez-la immobile : l’app le détecte seule. À droite pas de nouveau zéro : ramenez la différence à 0 avec le <b>trim de la radio</b> ; dans la tolérance la suite démarre seule (ou « Continuer »).</li><li>Enregistrez Max et min à droite : <b>vert</b> = identique à G dans la tolérance, <b>rouge</b> = différent. Puis <b>Résultat</b>.</li></ol>
+<h3>6 · Résultat et enregistrement</h3><p>Le tableau montre Max et min de G et D (valeurs D avec le signe de G, car à droite la XIAO est montée retournée) et la différence |D| − |G|. <b>Enregistrer</b> : choisissez le modèle et la gouverne. La mesure reste sur le téléphone (Archives) et, avec Google Drive connecté, va aussi dans <code>RZ Dati / misure / escursioni.csv</code>, le même fichier que le hub. Les Archives exportent un CSV pour Excel.</p>
+<h3>7 · Google Drive</h3><p>Archives → « Connecter Google Drive » avec le <b>compte du modélisme</b>. La connexion dure environ une heure. La page passe par Google, donc le Bluetooth est interrompu : connectez le Drive avant ou après les mesures. Sur iPhone, si Google refuse la connexion depuis Bluefy, les mesures restent sur le téléphone : exportez-les en CSV.</p>
+<h3>8 · Réglages</h3><p>Langue, couleurs et <b>paramètres de la XIAO</b> (tolérance G/D, tolérance du zéro D, zéro hors tolérance dans le résultat, clignotements de la LED, valeurs par défaut). L’axe et le sens de la XIAO sont déjà réglés et enregistrés dans la XIAO.</p>
+<h3>9 · Essai sans XIAO</h3><p>« Essayer avec la XIAO simulée (démo) » : une XIAO simulée avec la même logique que la vraie. Le curseur fait office de gouverne ; « Déplacer à D » simule le déplacement (avec un zéro décalé d’environ 1 mm à corriger avec le curseur, comme avec le trim).</p>
+<h3>10 · Matériel</h3><ul><li>Seeed <b>XIAO nRF52840 Sense</b> avec le firmware RZXiao V2.0 ou plus récent.</li><li>LiPo 1S 3,7 V protégée (ex. 401520, environ 100 mAh) et interrupteur SS12D00G3 sur le +. La XIAO se recharge par son port USB-C.</li><li>Un support qui maintient la XIAO sur la gouverne à la distance R de la charnière.</li></ul>`];
+
+/* ======================= navigazione ======================= */
+const VIEWS={home:"vHome",meas:"vMeas",res:"vRes",arch:"vArch",setup:"vSetup",guide:"vGuide"};
+function show(v){
+  view=v; Object.keys(VIEWS).forEach(k=>$(VIEWS[k]).classList.toggle("on",k===v));
+  if(v!=="meas") $("pop").classList.remove("on");
+  window.scrollTo(0,0); render();
+}
+function render(){
+  if(view==="home") renderHome(); else if(view==="meas"){ demoUi(); if(conn&&V&&pop) renderPop(); renderMeas(); }
+  else if(view==="res") renderRes(); else if(view==="arch") renderArch(); else if(view==="setup") parFill(true);
+  else if(view==="guide") $("guideBody").innerHTML=GUIDE[LI()];
+  uiConn();
+}
+function homeBadge(){ const n=ROWS.length; $("hArchN").textContent=n?String(n):""; $("hArchN").hidden=!n; }
+function renderHome(){
+  $("noBt").hidden=!!navigator.bluetooth;
+  $("hConnect").hidden=conn; $("hConnect").disabled=!navigator.bluetooth||connecting;
+  $("hConnect").textContent=t(connecting?"connecting":"connect");
+  $("hContinue").hidden=!conn; $("hDisconnect").hidden=!conn; $("hDemo").hidden=conn;
+  homeBadge();
+}
+function uiConn(){
+  const c=$("conn"); c.classList.toggle("on",conn); c.classList.toggle("wait",connecting);
+  $("connT").textContent=connecting?t("connecting"):conn?(LINK&&LINK.demo?"DEMO":"RZXiao")+(V&&V[T.BATT]>=0?" "+V[T.BATT]+"%":""):t("c_off");
+  if(view==="home") renderHome();
+}
+$("back").addEventListener("click",()=>{
+  if(view==="meas"&&conn&&V&&V[T.SCHERMO]!==S.MENU&&V[T.SCHERMO]!==S.LOGO){ RIS=null; send("menu"); return; }   // freccia del hub: prima il menu della XIAO
+  show("home");
+});
+$("conn").addEventListener("click",()=>{ if(conn) show("meas"); else if(navigator.bluetooth) bleConnect(); else show("home"); });
+$("hConnect").addEventListener("click",bleConnect);
+$("hContinue").addEventListener("click",()=>show(RIS&&V&&V[T.SCHERMO]===S.I_RESULT?"res":"meas"));
+$("hDisconnect").addEventListener("click",()=>{ closeLink(); show("home"); });
+$("hDemo").addEventListener("click",demoStart);
+$("hArch").addEventListener("click",()=>show("arch"));
+$("hSetup").addEventListener("click",()=>show("setup"));
+$("hGuide").addEventListener("click",()=>show("guide"));
+$("copyUrl").addEventListener("click",async()=>{ const u=location.origin+location.pathname.replace(/index\.html$/,"");
+  try{ await navigator.clipboard.writeText(u); toast(t("copied")); }catch(e){ msg("RZ Angle",u); } });
+
+function setLang(l){ if(!LANGS.includes(l)) return; LANG=l; try{ localStorage.setItem("ang_lang",l); }catch(e){} applyLang(); }
+function applyLang(){
+  document.documentElement.lang=LANG;
+  document.querySelectorAll("[data-i18n]").forEach(e=>{ e.textContent=t(e.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(e=>{ e.placeholder=t(e.dataset.i18nPh); });
+  document.querySelectorAll(".langs button").forEach(b=>b.classList.toggle("on",b.dataset.lang===LANG));
+  applyTheme(); if($("saveM").classList.contains("on")){ svSupDraw(); svSum(); } render();
+}
+
+/* ======================= avvio ======================= */
+applyLang();
+show("home");
+if(gdBack){ show("arch"); if(gdOk()) drvRun(async()=>{ const m=await gdModels(); const n=await gdPush(); return t("drv_mods",m)+" "+(n?t("drv_sent",n):t("drv_none")); }); else drvUi(); }
+if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* per le prove automatiche */
+window.RZA={parseLine,rxFeed,csvRow,iDx,iDiff,get V(){ return V; },get view(){ return view; },get pop(){ return pop; },get fake(){ return FAKE; },get rows(){ return ROWS; }};
+</script>
+</body>
+</html>

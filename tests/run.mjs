@@ -1,0 +1,165 @@
+/* Prove automatiche di RZ Angle (Playwright + Chromium).
+   Uso:  node tests/run.mjs        (dalla cartella principale; serve Playwright: npm i -g playwright)
+   Avvia un piccolo server locale, apre l'app con un telefono simulato e fa una misura completa con la XIAO finta
+   (Escursioni SX/DX, zero DX col trim, risultato, salvataggio, archivio, CSV). Esce con codice 1 se qualcosa fallisce.
+   SHOTS=<cartella> salva anche le schermate. */
+import { createRequire } from "module";
+import crypto from "crypto";
+import http from "http"; import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
+const require = createRequire(process.env.PW_PATH || "/opt/node22/lib/node_modules/");
+const { chromium } = require("playwright");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const mime = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png" };
+const srv = http.createServer((q, r) => { const f = path.join(root, q.url === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0]));
+  fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": mime[path.extname(f)] || "text/plain" }); r.end(d); } }); });
+await new Promise(res => srv.listen(0, res));
+const url = "http://localhost:" + srv.address().port + "/";
+let fails = 0; const ok = (c, m) => { console.log((c ? "  ok   " : "  FAIL ") + m); if (!c) fails++; };
+const SHOTS = process.env.SHOTS; let nShot = 0;
+
+// CSP: l'hash dello script inline nella meta deve essere quello attuale (altrimenti l'app resta vuota)
+{ const html = fs.readFileSync(path.join(root, "index.html"), "utf8"); const sc = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const h = "sha256-" + crypto.createHash("sha256").update(sc, "utf8").digest("base64");
+  console.log("CSP"); ok(html.includes("'" + h + "'"), "hash dello script aggiornato (se fallisce: python3 tools/csp.py)");
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8"), v = html.match(/RZ Angle V(\d+\.\d+)/)[1];
+  ok(sw.includes('"rz-angle-v' + v + '"'), "CACHE di sw.js = versione dell'app (V" + v + ")"); }
+
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, locale: "it-IT" });
+const p = await ctx.newPage();
+const errs = []; p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
+await p.addInitScript(() => document.addEventListener("securitypolicyviolation", e => (window.__v = window.__v || []).push(e.violatedDirective + " | " + e.blockedURI)));
+const text = async sel => (await p.textContent(sel)).replace(/\s+/g, " ").trim();
+const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, String(++nShot).padStart(2, "0") + "-" + n + ".png") }); };
+const until = async (fn, arg, ms = 9000) => { try { await p.waitForFunction(fn, arg, { timeout: ms }); return true; } catch (e) { return false; } };
+const scr = () => p.evaluate(() => window.RZA.V && window.RZA.V[0]);
+const surf = async d => { await p.evaluate(d => { window.RZA.fake.surf = d; }, d); await p.waitForTimeout(1500); };   // il filtro della XIAO si assesta
+const goHome = async () => { for (let i = 0; i < 6 && !(await p.isVisible("#vHome")); i++) { await p.click("#back"); await p.waitForTimeout(500); } };
+
+console.log("Protocollo");
+await p.goto(url); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
+if (errs.length) console.log(errs);
+const pl = await p.evaluate(() => {
+  const l = "RZN1;rzstick;RZXiao;7;7;1;50;1294;1500;87;0;100;1294;-1050;0;0;1294;-1050;-1294;1050;1;1;12;50;50;100;1;1;1";
+  const m = window.RZA.parseLine(l); return { n: m && m.v.length, r: m && m.v[2], bad: window.RZA.parseLine("RZN1;rzstick;x;1;2;3"), other: window.RZA.parseLine(l.replace("rzstick", "cgscale")) }; });
+ok(pl.n === 25 && pl.r === 50, "riga di stato: 25 valori, R = 50");
+ok(pl.bad === null && pl.other === null, "righe corte o di altri dispositivi scartate");
+ok(await p.evaluate(() => window.RZA.iDx(1294, -1290) === 1290 && window.RZA.iDx(-1050, 1040) === -1040 && window.RZA.iDiff(1294, 1290) === -4),
+  "valore DX col segno della SX, differenza |DX| − |SX|");
+
+console.log("Schermata iniziale");
+ok(await p.isVisible("#vHome"), "si apre la schermata iniziale");
+ok(/Collega RZXiao/.test(await text("#hConnect")), "bottone «Collega RZXiao»");
+await shot("home");
+
+console.log("Misura completa con la XIAO finta");
+await p.click("#hDemo");
+ok(await until(() => window.RZA.V && window.RZA.view === "meas"), "demo: arrivano le righe (unite dai pezzi di 20 caratteri)");
+ok(/Menu della XIAO/.test(await text("#mTitT")) && /Goniometro/.test(await text("#bA")) && /Escursioni/.test(await text("#bB")), "menu: bottoni Goniometro / Escursioni");
+ok(/DEMO 87%/.test(await text("#conn")), "barra: DEMO e batteria");
+await shot("menu");
+await p.click("#bB");
+ok(await until(() => window.RZA.pop === "stab"), "Escursioni: finestra «Calcolo dello zero»");
+await shot("zero");
+ok(await until(() => window.RZA.pop === "taraok"), "zero calcolato (2 s fermo)");
+ok(/escursione SX/.test(await text("#popX")), "finestra: prossima fase escursione SX");
+await p.click("#popA");
+ok(await until(() => !window.RZA.pop && window.RZA.V[0] === 7), "registrazione SX");
+ok(/Max: da registrare/.test(await text("#l1")) && /Registra Max/.test(await text("#bA")), "prima si registra il Max");
+await surf(15); await p.click("#bA"); await p.waitForTimeout(400);
+ok(/Max 12,94 mm/.test(await text("#l1")) && /Registra min/.test(await text("#bA")), "Max SX 12,94 mm (R 50, 15°), poi il min");
+ok(/\+12,9\d/.test(await text("#mBig")), "lettura grande col segno: " + await text("#mBig"));
+await surf(-12); await p.click("#bA"); await p.waitForTimeout(400);
+ok(/min −10,[34]\d mm/.test(await text("#l2")) && /Avanti/.test(await text("#bA")) && /Ripeti/.test(await text("#bB")), "min SX ≈ −10,40: bottoni Avanti / Ripeti");
+await shot("rec-sx");
+await surf(0); await p.click("#bA");
+ok(await until(() => window.RZA.pop === "sxok"), "finestra «Escursione SX registrata»");
+ok(/Pronto/.test(await text("#popA")) && /Ripeti SX/.test(await text("#popB")), "bottoni Pronto / Ripeti SX");
+await shot("sx-ok");
+await p.evaluate(() => window.RZA.fake.moveSide());              // la XIAO si sposta sulla DX (sotto c'è la finestra)
+ok(await until(() => window.RZA.V[0] === 9, null, 9000), "la XIAO si accorge da sola di essere sulla DX");
+ok(await until(() => !window.RZA.pop), "la finestra si chiude da sola");
+ok(/Zero DX: regola col trim/.test(await text("#mTitT")) && (await p.getAttribute("#l1", "class")) === "bad", "zero DX diverso: rosso, da regolare col trim");
+await shot("zero-dx");
+await surf(1.3);
+ok(await until(() => window.RZA.pop === "zerook", null, 6000), "zero DX portato a 0 col «trim»: si prosegue da soli");
+await p.click("#popA");
+ok(await until(() => window.RZA.V[0] === 10 && !window.RZA.pop), "confronto DX");
+await surf(1.3 + 15); await p.click("#bA"); await p.waitForTimeout(400);
+ok(/Max SX 12,94 DX 12,9\d/.test(await text("#l1")) && (await p.getAttribute("#l1", "class")) === "ok", "Max DX col segno della SX, verde");
+await surf(1.3 - 9); await p.click("#bA"); await p.waitForTimeout(400);
+ok((await p.getAttribute("#l2", "class")) === "bad", "min DX diverso dalla SX: rosso");
+ok(/Risultato/.test(await text("#bA")), "con Max e min: bottone Risultato");
+await shot("cmp-dx");
+await p.click("#bA");
+ok(await until(() => window.RZA.view === "res"), "pagina Risultato");
+ok(/\+12,94/.test(await text("#rXs")) && /−10,[34]\d/.test(await text("#rNs")), "tabella: SX");
+ok((await p.getAttribute("#rXf", "class")) === "ok" && (await p.getAttribute("#rNf", "class")) === "bad", "differenze: Max verde, min rosso");
+await shot("risultato");
+
+console.log("Salvataggio e archivio");
+await p.click("#rSave");
+await p.click("#svOk"); await p.waitForTimeout(200);
+ok(await p.evaluate(() => window.RZA.rows.length === 0), "senza nome del modello non salva");
+await p.fill("#svModel", "Pike Precision 2");
+await p.click("#svSup button[data-sup='1']");
+await shot("salva");
+await p.click("#svOk");
+ok(/Pike Precision 2 – Flap salvato/.test(await text("#msgX")), "messaggio «salvato»");
+await p.click("#msgOk");
+const rows = await p.evaluate(() => window.RZA.rows.map(r => window.RZA.csvRow(r)));
+ok(rows.length === 1, "una riga nell'archivio del telefono");
+const c = (rows[0] || "").split(";");
+ok(c.length === 14 && c[3] === "Pike Precision 2" && c[4] === "Flap" && c[5] === "50" && c[6] === "12,94" && /^12,9\d$/.test(c[7]) && /^-10,[34]\d$/.test(c[9]) && /^angle-\d+$/.test(c[13]),
+  "riga CSV come il hub + uid: " + rows[0]);
+ok(/^\d\d\/\d\d\/\d{4}$/.test(c[0]) && /^\d\d:\d\d$/.test(c[1]) && c[2] === "", "data, ora; id vuoto per un modello non in elenco");
+await p.click("#rNew");
+ok(await until(() => window.RZA.view === "meas" && window.RZA.V[0] === 6), "Nuova misura: di nuovo la SX");
+await p.click("#back"); await p.click("#back");
+ok(await until(() => window.RZA.V[0] === 1), "freccia: menu della XIAO");
+await p.click("#back");
+ok(await p.isVisible("#vHome") && /Continua la misura/.test(await text("#hContinue")), "seconda freccia: schermata iniziale, XIAO ancora collegata");
+await p.click("#hArch");
+ok(/Pike Precision 2 · Flap/.test(await text("#archList")), "archivio: la misura c'è");
+ok(/Non collegato/.test(await text("#drvSt")) && /Da inviare al Drive: 1/.test(await text("#drvSt")), "Drive non collegato: 1 misura in coda");
+await shot("archivio");
+const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#archExport")]);
+const csv = fs.readFileSync(await dl.path(), "utf8");
+ok(csv.charCodeAt(0) === 0xFEFF && csv.slice(1).startsWith("data;ora;id_modello;modello;superficie;R_mm;max_sx_mm;max_dx_mm;diff_max_mm;min_sx_mm;min_dx_mm;diff_min_mm;zero_dx_sx_mm;uid\r\n") && csv.includes(rows[0] + "\r\n"),
+  "CSV esportato: BOM, intestazione di escursioni.csv, riga");
+
+console.log("Goniometro, R, parametri");
+await p.click("#back"); await p.evaluate(() => { const f = window.RZA.fake; f.side = 0; f.mountOff = 3; f.surf = 0; }); await p.waitForTimeout(1500);
+await p.click("#hContinue");
+await p.click("#bA");
+ok(await until(() => window.RZA.pop === "goniook"), "Goniometro: zero calcolato");
+ok(await until(() => !window.RZA.pop, null, 4000), "la finestra si chiude da sola");
+await p.fill("#mR", "100"); await p.press("#mR", "Enter");
+ok(await until(() => window.RZA.V[2] === 100), "R 100 mm mandata alla XIAO (setr)");
+await surf(10); ok(/\+17,3\d/.test(await text("#mBig")) && /10,0°/.test(await text("#mDeg")), "mm e gradi con R 100: " + await text("#mBig") + " " + await text("#mDeg"));
+await shot("goniometro");
+await goHome(); await p.click("#hSetup");
+ok(await p.inputValue("#pCtol") === "0.50", "parametri letti dalla XIAO (tolleranza 0,50)");
+await p.fill("#pCtol", "0.8"); await p.click("#pSend");
+ok(await until(() => window.RZA.V[19] === 80), "nuova tolleranza mandata (setp;ctol)");
+await p.click("[data-bg=dark]"); await p.click("#vSetup [data-lang=en]");
+ok(/XIAO parameters/.test(await text("#vSetup")), "lingua inglese");
+await shot("setup");
+await p.click("#vSetup [data-lang=fr]"); ok(/Paramètres de la XIAO/.test(await text("#vSetup")), "lingua francese");
+await p.click("#vSetup [data-lang=it]"); await p.click("[data-bg=light]");
+await p.click("#back"); await p.click("#hGuide"); ok(/Bluefy/.test(await text("#guideBody")), "guida: istruzioni per Bluefy");
+
+console.log("Browser senza Bluetooth (Safari su iPhone)");
+const p2 = await ctx.newPage(); await p2.addInitScript(() => { try { delete Navigator.prototype.bluetooth; } catch (e) {} Object.defineProperty(navigator, "bluetooth", { value: undefined }); });
+await p2.goto(url); await p2.waitForTimeout(300);
+ok(await p2.isVisible("#noBt") && /Bluefy/.test(await p2.textContent("#noBt")), "avviso con le istruzioni per Bluefy");
+ok(await p2.isDisabled("#hConnect"), "«Collega» disattivato, la demo resta");
+if (SHOTS) await p2.screenshot({ path: path.join(SHOTS, String(++nShot).padStart(2, "0") + "-senza-bluetooth.png") });
+
+console.log("Errori");
+const v = await p.evaluate(() => window.__v || []);
+ok(v.length === 0, "nessuna violazione della CSP" + (v.length ? ": " + v.join(", ") : ""));
+ok(errs.length === 0, "nessun errore nella pagina" + (errs.length ? ": " + errs.join(" | ") : ""));
+await b.close(); srv.close();
+console.log(fails ? `\n${fails} prove FALLITE` : "\nTutte le prove passate");
+process.exit(fails ? 1 : 0);
