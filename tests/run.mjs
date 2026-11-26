@@ -1,4 +1,4 @@
-/* Prove automatiche di RZ Angle (Playwright + Chromium).
+/* Prove automatiche di RZ Angle V1.1 (Playwright + Chromium).
    Uso:  node tests/run.mjs        (dalla cartella principale; serve Playwright: npm i -g playwright)
    Avvia un piccolo server locale, apre l'app con un telefono simulato e fa una misura completa con la XIAO finta
    (Escursioni SX/DX, zero DX col trim, risultato, salvataggio, archivio, CSV). Esce con codice 1 se qualcosa fallisce.
@@ -50,7 +50,7 @@ ok(await p.evaluate(() => window.RZA.iDx(1294, -1290) === 1290 && window.RZA.iDx
 console.log("Schermata iniziale");
 ok(await p.isVisible("#vHome"), "si apre la schermata iniziale");
 ok(/Collega RZXiao/.test(await text("#hConnect")), "bottone «Collega RZXiao»");
-await shot("home");
+await p.waitForTimeout(1200); await shot("home");
 
 console.log("Misura completa con la XIAO finta");
 await p.click("#hDemo");
@@ -67,7 +67,7 @@ await p.click("#popA");
 ok(await until(() => !window.RZA.pop && window.RZA.V[0] === 7), "registrazione SX");
 ok(/Max: da registrare/.test(await text("#l1")) && /Registra Max/.test(await text("#bA")), "prima si registra il Max");
 await surf(15); await p.click("#bA"); await p.waitForTimeout(400);
-ok(/Max 12,94 mm/.test(await text("#l1")) && /Registra min/.test(await text("#bA")), "Max SX 12,94 mm (R 50, 15°), poi il min");
+ok(/Max 12,9\d mm/.test(await text("#l1")) && /Registra min/.test(await text("#bA")), "Max SX 12,94 mm (R 50, 15°), poi il min");
 ok(/\+12,9\d/.test(await text("#mBig")), "lettura grande col segno: " + await text("#mBig"));
 await surf(-12); await p.click("#bA"); await p.waitForTimeout(400);
 ok(/min −10,[34]\d mm/.test(await text("#l2")) && /Avanti/.test(await text("#bA")) && /Ripeti/.test(await text("#bB")), "min SX ≈ −10,40: bottoni Avanti / Ripeti");
@@ -86,14 +86,15 @@ ok(await until(() => window.RZA.pop === "zerook", null, 6000), "zero DX portato 
 await p.click("#popA");
 ok(await until(() => window.RZA.V[0] === 10 && !window.RZA.pop), "confronto DX");
 await surf(1.3 + 15); await p.click("#bA"); await p.waitForTimeout(400);
-ok(/Max SX 12,94 DX 12,9\d/.test(await text("#l1")) && (await p.getAttribute("#l1", "class")) === "ok", "Max DX col segno della SX, verde");
+ok(/Max SX 12,9\d DX 12,9\d/.test(await text("#l1")) && (await p.getAttribute("#l1", "class")) === "ok", "Max DX col segno della SX, verde");
 await surf(1.3 - 9); await p.click("#bA"); await p.waitForTimeout(400);
 ok((await p.getAttribute("#l2", "class")) === "bad", "min DX diverso dalla SX: rosso");
 ok(/Risultato/.test(await text("#bA")), "con Max e min: bottone Risultato");
 await shot("cmp-dx");
 await p.click("#bA");
 ok(await until(() => window.RZA.view === "res"), "pagina Risultato");
-ok(/\+12,94/.test(await text("#rXs")) && /−10,[34]\d/.test(await text("#rNs")), "tabella: SX");
+await p.waitForTimeout(1800);                                     // i numeri «salgono» (animazione come Flight Dashboard)
+ok(/\+12,9\d/.test(await text("#rXs")) && /−10,[34]\d/.test(await text("#rNs")), "tabella: SX");
 ok((await p.getAttribute("#rXf", "class")) === "ok" && (await p.getAttribute("#rNf", "class")) === "bad", "differenze: Max verde, min rosso");
 await shot("risultato");
 
@@ -110,7 +111,7 @@ await p.click("#msgOk");
 const rows = await p.evaluate(() => window.RZA.rows.map(r => window.RZA.csvRow(r)));
 ok(rows.length === 1, "una riga nell'archivio del telefono");
 const c = (rows[0] || "").split(";");
-ok(c.length === 14 && c[3] === "Pike Precision 2" && c[4] === "Flap" && c[5] === "50" && c[6] === "12,94" && /^12,9\d$/.test(c[7]) && /^-10,[34]\d$/.test(c[9]) && /^angle-\d+$/.test(c[13]),
+ok(c.length === 14 && c[3] === "Pike Precision 2" && c[4] === "Flap" && c[5] === "50" && /^12,9\d$/.test(c[6]) && /^12,9\d$/.test(c[7]) && /^-10,[34]\d$/.test(c[9]) && /^angle-\d+$/.test(c[13]),
   "riga CSV come il hub + uid: " + rows[0]);
 ok(/^\d\d\/\d\d\/\d{4}$/.test(c[0]) && /^\d\d:\d\d$/.test(c[1]) && c[2] === "", "data, ora; id vuoto per un modello non in elenco");
 await p.click("#rNew");

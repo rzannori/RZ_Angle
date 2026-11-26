@@ -1,7 +1,7 @@
 /* RZ Angle — service worker: funzionamento offline (al campo senza internet).
    Strategia "stale-while-revalidate": risponde subito dalla cache e intanto scarica la versione aggiornata,
    che sarà usata all'apertura successiva. Cambiare CACHE a ogni versione per eliminare i file vecchi. */
-const CACHE = "rz-angle-v1.0";
+const CACHE = "rz-angle-v1.1";
 const SHELL = [
   "./",
   "./index.html",

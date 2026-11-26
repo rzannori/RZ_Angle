@@ -8,7 +8,8 @@ Fa le stesse cose del hub RZ Hub (pagine 12–15 del display):
 - **Escursioni SX/DX**: zero automatico sulla SX, Registra Max / min, zero DX da portare a 0 col trim, confronto verde/rosso, risultato;
 - **salvataggio** sul telefono e su Google Drive in `RZ Dati / misure / escursioni.csv` (stesso file e formato del hub, più la colonna `uid`);
 - esportazione CSV per Excel, lingue IT/EN/FR, colori come RZ Ballast Archive, parametri della XIAO, guida;
-- **XIAO finta** (demo) per provare l'app senza la scheda.
+- **XIAO finta** (demo) per provare l'app senza la scheda;
+- aspetto di **RZ Flight Dashboard** (dalla V1.1): tema Blu, schermata iniziale col cielo, bottoni in metallo con la spia, animazioni, superficie disegnata che si muove con la lettura.
 
 ## Quale browser
 | Telefono | Browser |
@@ -22,9 +23,9 @@ La XIAO accetta **una sola connessione alla volta**: o il hub o il telefono.
 ## Versioni
 | File | Versione |
 |---|---|
-| `index.html` (tutta l'app) | V1.0 |
-| `sw.js` (offline, `CACHE = rz-angle-v1.0`) | V1.0 |
-| `tests/run.mjs` (prove) | V1.0 |
+| `index.html` (tutta l'app) | V1.1 |
+| `sw.js` (offline, `CACHE = rz-angle-v1.1`) | V1.1 |
+| `tests/run.mjs` (prove) | V1.1 |
 
 Storico in `CHANGELOG.md`; ogni rilascio ha un tag `vX.Y`. Il firmware della XIAO e la documentazione del protocollo stanno nel repository **rz-hub** (`firmware/nodi/RZXiao/`, `docs/rzxiao-app.md`).
 

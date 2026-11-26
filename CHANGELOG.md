@@ -1,5 +1,21 @@
 # Storico delle versioni
 
+## V1.1 — 26 novembre 2026
+- Richiesta di Roberto: **stesso aspetto ed effetti di RZ Flight Dashboard**.
+  - Tema **Blu** scuro predefinito (gli altri sfondi restano nel Setup; chi aveva già scelto un tema riparte dal Blu una volta).
+  - **Schermata iniziale** come Flight Dashboard: cielo con le montagne, barra di vetro, bandierine IT/EN/FR, logo esagonale 3D
+    (con un angolo verde al posto dell'aliante), titolo grande, **schede di vetro** con le icone colorate (Collega, Demo, Archivio, Guida);
+    con la XIAO collegata: riga «collegata · batteria» con Scollega e scheda «Continua la misura» che pulsa in verde.
+  - **Bottoni in metallo con la spia** (verde = bottone principale) che si abbassano quando si premono; superficie e lingua scelte
+    «incassate» con la scritta verde luminosa; bottone «?» rotondo in metallo.
+  - **Animazioni**: gli elementi di ogni pagina entrano dal basso uno dopo l'altro; nel Risultato i numeri «salgono» da zero;
+    finestre e badge si aprono «a scatto»; barra di avanzamento dello zero luminosa.
+- Misura: numeri con caratteri da strumento, barra colorata in cima alla scheda (verde, ambra durante lo zero, rossa se scollegata o
+  zero DX da regolare) e **disegno della superficie** che si muove dal vivo (cerniera a sinistra, scala ±25°): tacche di Max/min
+  registrati sulla SX; sulla DX le tacche della SX tratteggiate in azzurro e quelle della DX verdi o rosse come il confronto.
+- Prove: 55 controlli (attesa della nuova animazione del risultato; decimali con tolleranza per il «rumore» della XIAO finta).
+- File: index.html V1.1, sw.js V1.1 (`CACHE = rz-angle-v1.1`), tests/run.mjs V1.1.
+
 ## V1.0 — 25 novembre 2026
 - Prima versione (strada «A» decisa da Roberto il 25/11/2026: PWA su GitHub Pages con Web Bluetooth, iPhone tramite Bluefy).
 - Collegamento Bluetooth alla XIAO (servizio UART Nordic): righe unite dai pezzi delle notifiche, comandi in coda uno alla volta,
