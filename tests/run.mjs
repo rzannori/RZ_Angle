@@ -1,4 +1,4 @@
-/* Prove automatiche di RZ Angle V1.5 (Playwright + Chromium).
+/* Prove automatiche di RZ Angle V1.6 (Playwright + Chromium).
    Uso:  node tests/run.mjs        (dalla cartella principale; serve Playwright: npm i -g playwright)
    Avvia un piccolo server locale, apre l'app con un telefono simulato e fa una misura completa con la XIAO finta
    (Escursioni SX/DX, zero DX col trim, risultato, salvataggio, archivio, CSV). Esce con codice 1 se qualcosa fallisce.
@@ -69,6 +69,7 @@ ok(/Max: da registrare/.test(await text("#l1")) && /Registra Max/.test(await tex
 await surf(15); await p.click("#bA"); await p.waitForTimeout(400);
 ok(/Max 12,9\d mm/.test(await text("#l1")) && /Registra min/.test(await text("#bA")), "Max SX 12,94 mm (R 50, 15°), poi il min");
 ok(/\+12,9\d/.test(await text("#mBig")), "lettura grande col segno: " + await text("#mBig"));
+{ const st = await p.getAttribute("#sfBar", "style"); ok(/rotate\(-1[45]/.test(st), "quadrante: superficie in su (+15°) = lancetta in alto (" + st + ")"); }
 await surf(-12); await p.click("#bA"); await p.waitForTimeout(400);
 ok(/min −10,[34]\d mm/.test(await text("#l2")) && /Avanti/.test(await text("#bA")) && /Ripeti/.test(await text("#bB")), "min SX ≈ −10,40: bottoni Avanti / Ripeti");
 await shot("rec-sx");
@@ -144,6 +145,8 @@ await goHome(); await p.click("#hSetup");
 ok(await p.inputValue("#pCtol") === "0.50", "parametri letti dalla XIAO (tolleranza 0,50)");
 await p.fill("#pCtol", "0.8"); await p.click("#pSend");
 ok(await until(() => window.RZA.V[19] === 80), "nuova tolleranza mandata (setp;ctol)");
+await p.click("#dxCome"); ok(await p.evaluate(() => localStorage.getItem("ang_dxgirata")) === "false" && (await p.getAttribute("#dxCome", "class")).includes("pri"), "Setup: XIAO sulla DX «come sulla SX» salvato");
+await p.click("#dxGir"); ok(await p.evaluate(() => localStorage.getItem("ang_dxgirata")) === "true", "Setup: XIAO sulla DX «girata» (predefinito)");
 await p.click("[data-bg=dark]"); await p.click("#vSetup [data-lang=en]");
 ok(/XIAO parameters/.test(await text("#vSetup")), "lingua inglese");
 await shot("setup");

@@ -1,5 +1,12 @@
 # Storico delle versioni
 
+## V1.6 — 3 dicembre 2026
+- Prova di Roberto con la XIAO vera:
+  - **Quadrante specchiato**: positivi in alto, negativi in basso (superficie in su = lancetta in su = numero positivo).
+  - Setup → **«Verso della lettura»** (Normale / Invertito): manda `setp;inv;0/1` alla XIAO, dove resta salvato (vale anche col hub). Serve se alzando la superficie il numero esce negativo.
+  - Setup → **«XIAO sulla superficie DX»**: «Montata girata» (predefinito, come il hub: sulla DX la lettura dal vivo si inverte) oppure «Come sulla SX» (nessuna inversione). Riguarda solo numero grande, gradi, zero DX e lancetta sulla DX; confronti, risultato e CSV non cambiano (usano |DX| col segno della SX).
+- File: index.html V1.6, sw.js (`CACHE = rz-angle-v1.6`), tests/run.mjs V1.6.
+
 ## V1.5 — 3 dicembre 2026
 - Roberto non vedeva arrivare la V1.4 sul telefono (pubblicata correttamente: il telefono, in particolare Bluefy, teneva la copia vecchia).
   - **Controllo della versione**: all'apertura e ogni volta che si torna all'app (al massimo una volta al minuto), l'app scarica la pagina pubblicata senza cache e confronta il numero di versione; se è più nuova compare in basso **«Nuova versione x.y disponibile · Aggiorna»**. «Aggiorna» cancella la copia salvata e ricarica.
