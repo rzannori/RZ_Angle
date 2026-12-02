@@ -1,5 +1,9 @@
 # Storico delle versioni
 
+## V1.7 — 3 dicembre 2026
+- Richiesta di Roberto: **icona nuova** nello stile delle altre app (RZ Flight Dashboard, RZ Meteo): esagono in metallo 3D con il vetrino blu, l'angolo verde luminoso e la scala da goniometro, su sfondo blu scuro con la griglia leggera. È lo stesso logo della schermata iniziale. Tutte le misure: 512, 192, 180 (iPhone), 32 (favicon) e «maskable» per Android.
+- File: `icons/*.png`, `tools/icona/genera.mjs` V1.1, index.html V1.7 (solo versione), sw.js (`CACHE = rz-angle-v1.7`).
+
 ## V1.6 — 3 dicembre 2026
 - Prova di Roberto con la XIAO vera:
   - **Quadrante specchiato**: positivi in alto, negativi in basso (superficie in su = lancetta in su = numero positivo).
