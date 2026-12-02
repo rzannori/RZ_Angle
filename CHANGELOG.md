@@ -1,5 +1,9 @@
 # Storico delle versioni
 
+## V1.3 — 2 dicembre 2026
+- Richiesta di Roberto: quadrante **ruotato di 90° a destra**: perno a sinistra, lancetta orizzontale a 0° (come la superficie), −90° in alto e +90° in basso. Messo **accanto al numero grande**, con R sotto il numero: la scheda della misura è più bassa.
+- File: index.html V1.3, sw.js V1.3 (`CACHE = rz-angle-v1.3`). Prove: tutte passate.
+
 ## V1.2 — 2 dicembre 2026
 - Richiesta di Roberto: oltre i 30° la lancetta della misura usciva dal riquadro e la sua forma non piaceva.
   - Il disegno diventa un **quadrante a semicerchio** da −90° a +90° (lancetta in alto = 0°, positivo a destra): ogni angolo resta visibile, anche flap e crow.
