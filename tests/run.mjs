@@ -1,4 +1,4 @@
-/* Prove automatiche di RZ Angle V1.1 (Playwright + Chromium).
+/* Prove automatiche di RZ Angle V1.4 (Playwright + Chromium).
    Uso:  node tests/run.mjs        (dalla cartella principale; serve Playwright: npm i -g playwright)
    Avvia un piccolo server locale, apre l'app con un telefono simulato e fa una misura completa con la XIAO finta
    (Escursioni SX/DX, zero DX col trim, risultato, salvataggio, archivio, CSV). Esce con codice 1 se qualcosa fallisce.
@@ -87,6 +87,7 @@ await p.click("#popA");
 ok(await until(() => window.RZA.V[0] === 10 && !window.RZA.pop), "confronto DX");
 await surf(1.3 + 15); await p.click("#bA"); await p.waitForTimeout(400);
 ok(/Max SX 12,9\d DX 12,9\d/.test(await text("#l1")) && (await p.getAttribute("#l1", "class")) === "ok", "Max DX col segno della SX, verde");
+ok(/^\+12,9\d$/.test(await text("#mBig")), "DX: lettura grande col segno della SX (XIAO girata): " + await text("#mBig"));
 await surf(1.3 - 9); await p.click("#bA"); await p.waitForTimeout(400);
 ok((await p.getAttribute("#l2", "class")) === "bad", "min DX diverso dalla SX: rosso");
 ok(/Risultato/.test(await text("#bA")), "con Max e min: bottone Risultato");

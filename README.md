@@ -23,9 +23,9 @@ La XIAO accetta **una sola connessione alla volta**: o il hub o il telefono.
 ## Versioni
 | File | Versione |
 |---|---|
-| `index.html` (tutta l'app) | V1.3 |
-| `sw.js` (offline, `CACHE = rz-angle-v1.3`) | V1.3 |
-| `tests/run.mjs` (prove) | V1.1 |
+| `index.html` (tutta l'app) | V1.4 |
+| `sw.js` (offline, `CACHE = rz-angle-v1.4`) | V1.4 |
+| `tests/run.mjs` (prove) | V1.4 |
 
 Storico in `CHANGELOG.md`; ogni rilascio ha un tag `vX.Y`. Il firmware della XIAO e la documentazione del protocollo stanno nel repository **rz-hub** (`firmware/nodi/RZXiao/`, `docs/rzxiao-app.md`).
 

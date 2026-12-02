@@ -1,5 +1,10 @@
 # Storico delle versioni
 
+## V1.4 — 2 dicembre 2026
+- Prova di Roberto: nelle Escursioni la lettura della **DX era invertita**. Sulla DX la XIAO è montata girata: ora numero grande, gradi, «Zero DX / SX» e finestra «Zero DX OK» si mostrano **col segno della SX**, come già il quadrante, i confronti e il risultato. Nel file CSV niente cambia (stesso formato del hub).
+- **Schermi alti** (iPhone 15 Pro): la pagina della misura usa tutta l'altezza: quadrante grande sotto il numero (R accanto al numero), righe più leggibili, bottoni in fondo comodi col pollice; sugli schermi bassi resta il quadrante accanto al numero.
+- Prove: nuovo controllo del segno della DX. File: index.html V1.4, sw.js V1.4 (`CACHE = rz-angle-v1.4`), tests/run.mjs V1.4.
+
 ## V1.3 — 2 dicembre 2026
 - Richiesta di Roberto: quadrante **ruotato di 90° a destra**: perno a sinistra, lancetta orizzontale a 0° (come la superficie), −90° in alto e +90° in basso. Messo **accanto al numero grande**, con R sotto il numero: la scheda della misura è più bassa.
 - File: index.html V1.3, sw.js V1.3 (`CACHE = rz-angle-v1.3`). Prove: tutte passate.
