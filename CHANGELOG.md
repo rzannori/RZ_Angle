@@ -1,5 +1,13 @@
 # Storico delle versioni
 
+## V1.2 — 2 dicembre 2026
+- Richiesta di Roberto: oltre i 30° la lancetta della misura usciva dal riquadro e la sua forma non piaceva.
+  - Il disegno diventa un **quadrante a semicerchio** da −90° a +90° (lancetta in alto = 0°, positivo a destra): ogni angolo resta visibile, anche flap e crow.
+  - **Lancetta nuova**: sottile, in metallo, con la punta verde luminosa e il perno in metallo al centro; scala con tacche ogni 5° e numeri ogni 30°.
+  - Tacche di Max e min sul bordo, con la scritta fuori dal quadrante: SX azzurre vuote, DX verdi o rosse come il confronto.
+  - Numero grande e righe sotto un po' più compatti.
+- File: index.html V1.2, sw.js V1.2 (`CACHE = rz-angle-v1.2`). Prove: tutte passate.
+
 ## V1.1 — 26 novembre 2026
 - Richiesta di Roberto: **stesso aspetto ed effetti di RZ Flight Dashboard**.
   - Tema **Blu** scuro predefinito (gli altri sfondi restano nel Setup; chi aveva già scelto un tema riparte dal Blu una volta).
