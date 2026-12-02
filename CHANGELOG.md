@@ -1,5 +1,11 @@
 # Storico delle versioni
 
+## V1.5 — 3 dicembre 2026
+- Roberto non vedeva arrivare la V1.4 sul telefono (pubblicata correttamente: il telefono, in particolare Bluefy, teneva la copia vecchia).
+  - **Controllo della versione**: all'apertura e ogni volta che si torna all'app (al massimo una volta al minuto), l'app scarica la pagina pubblicata senza cache e confronta il numero di versione; se è più nuova compare in basso **«Nuova versione x.y disponibile · Aggiorna»**. «Aggiorna» cancella la copia salvata e ricarica.
+  - **sw.js V1.5**: la pagina si prende **prima dalla rete** (senza la cache del browser); la copia salvata serve solo senza internet o se la rete non risponde entro 4 s.
+- Prove: avviso con una versione nuova finta e nessun avviso con la stessa versione. File: index.html V1.5, sw.js V1.5, tests/run.mjs V1.5.
+
 ## V1.4 — 2 dicembre 2026
 - Prova di Roberto: nelle Escursioni la lettura della **DX era invertita**. Sulla DX la XIAO è montata girata: ora numero grande, gradi, «Zero DX / SX» e finestra «Zero DX OK» si mostrano **col segno della SX**, come già il quadrante, i confronti e il risultato. Nel file CSV niente cambia (stesso formato del hub).
 - **Schermi alti** (iPhone 15 Pro): la pagina della misura usa tutta l'altezza: quadrante grande sotto il numero (R accanto al numero), righe più leggibili, bottoni in fondo comodi col pollice; sugli schermi bassi resta il quadrante accanto al numero.

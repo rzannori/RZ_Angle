@@ -1,4 +1,4 @@
-/* Prove automatiche di RZ Angle V1.4 (Playwright + Chromium).
+/* Prove automatiche di RZ Angle V1.5 (Playwright + Chromium).
    Uso:  node tests/run.mjs        (dalla cartella principale; serve Playwright: npm i -g playwright)
    Avvia un piccolo server locale, apre l'app con un telefono simulato e fa una misura completa con la XIAO finta
    (Escursioni SX/DX, zero DX col trim, risultato, salvataggio, archivio, CSV). Esce con codice 1 se qualcosa fallisce.
@@ -157,6 +157,15 @@ await p2.goto(url); await p2.waitForTimeout(300);
 ok(await p2.isVisible("#noBt") && /Bluefy/.test(await p2.textContent("#noBt")), "avviso con le istruzioni per Bluefy");
 ok(await p2.isDisabled("#hConnect"), "«Collega» disattivato, la demo resta");
 if (SHOTS) await p2.screenshot({ path: path.join(SHOTS, String(++nShot).padStart(2, "0") + "-senza-bluetooth.png") });
+
+console.log("Avviso di nuova versione");
+{ const p3 = await ctx.newPage();
+  await p3.route(/index\.html\?ver=/, r => r.fulfill({ status: 200, contentType: "text/html", body: "<span>RZ Angle V9.9</span>" }));
+  await p3.goto(url); await p3.waitForTimeout(2600);
+  ok(await p3.isVisible("#upd") && /9\.9/.test(await p3.textContent("#updT")), "versione nuova pubblicata: compare «Nuova versione 9.9 disponibile»");
+  const p4 = await ctx.newPage(); await p4.goto(url); await p4.waitForTimeout(2600);
+  ok(!(await p4.isVisible("#upd")), "stessa versione: nessun avviso");
+  if (SHOTS) await p3.screenshot({ path: path.join(SHOTS, String(++nShot).padStart(2, "0") + "-aggiorna.png") }); }
 
 console.log("Errori");
 const v = await p.evaluate(() => window.__v || []);

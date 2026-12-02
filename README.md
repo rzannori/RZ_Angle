@@ -23,9 +23,9 @@ La XIAO accetta **una sola connessione alla volta**: o il hub o il telefono.
 ## Versioni
 | File | Versione |
 |---|---|
-| `index.html` (tutta l'app) | V1.4 |
-| `sw.js` (offline, `CACHE = rz-angle-v1.4`) | V1.4 |
-| `tests/run.mjs` (prove) | V1.4 |
+| `index.html` (tutta l'app) | V1.5 |
+| `sw.js` (offline, pagina prima dalla rete; `CACHE = rz-angle-v1.5`) | V1.5 |
+| `tests/run.mjs` (prove) | V1.5 |
 
 Storico in `CHANGELOG.md`; ogni rilascio ha un tag `vX.Y`. Il firmware della XIAO e la documentazione del protocollo stanno nel repository **rz-hub** (`firmware/nodi/RZXiao/`, `docs/rzxiao-app.md`).
 
@@ -35,7 +35,7 @@ Storico in `CHANGELOG.md`; ogni rilascio ha un tag `vX.Y`. Il firmware della XIA
 - `tools/csp.py` — **dopo ogni modifica a `index.html`**: `python3 tools/csp.py` (aggiorna l'hash dello script nella Content-Security-Policy, altrimenti l'app resta vuota).
 - `tools/icona/genera.mjs` — rigenera le icone.
 - `tests/run.mjs` — prove automatiche: `node tests/run.mjs` (Playwright + Chromium; con `SHOTS=<cartella>` salva le schermate). Fanno una misura completa con la XIAO finta.
-- Nuova versione: cambiare la versione in `index.html` (storico in cima e «RZ Angle Vx.y» nella schermata iniziale) e `CACHE` in `sw.js`.
+- Nuova versione: cambiare la versione in `index.html` (storico in cima, `APP_VER` nello script, «v x.y» e «RZ Angle Vx.y» nella schermata iniziale) e `CACHE` in `sw.js`. L'app confronta `APP_VER` con «RZ Angle Vx.y» della pagina pubblicata e, se è più nuova, mostra «Aggiorna».
 
 ## Protocollo (in breve)
 Servizio UART Nordic `6e400001-b5a3-f393-e0a9-e50e24dcca9e`: la XIAO **notifica** sulla TX (`…0003`) 4 volte al secondo una riga
