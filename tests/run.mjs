@@ -1,4 +1,4 @@
-/* Prove automatiche di RZ Angle V1.6 (Playwright + Chromium).
+/* Prove automatiche di RZ Angle V2.0 (Playwright + Chromium).
    Uso:  node tests/run.mjs        (dalla cartella principale; serve Playwright: npm i -g playwright)
    Avvia un piccolo server locale, apre l'app con un telefono simulato e fa una misura completa con la XIAO finta
    (Escursioni SX/DX, zero DX col trim, risultato, salvataggio, archivio, CSV). Esce con codice 1 se qualcosa fallisce.
@@ -121,7 +121,7 @@ ok(await until(() => window.RZA.view === "meas" && window.RZA.V[0] === 6), "Nuov
 await p.click("#back"); await p.click("#back");
 ok(await until(() => window.RZA.V[0] === 1), "freccia: menu della XIAO");
 await p.click("#back");
-ok(await p.isVisible("#vHome") && /Continua la misura/.test(await text("#hContinue")), "seconda freccia: schermata iniziale, XIAO ancora collegata");
+ok(await p.isVisible("#vHome") && /Misura/.test(await text("#hContinue")), "seconda freccia: schermata iniziale, XIAO ancora collegata");
 await p.click("#hArch");
 ok(/Pike Precision 2 · Flap/.test(await text("#archList")), "archivio: la misura c'è");
 ok(/Non collegato/.test(await text("#drvSt")) && /Da inviare al Drive: 1/.test(await text("#drvSt")), "Drive non collegato: 1 misura in coda");
@@ -142,17 +142,23 @@ ok(await until(() => window.RZA.V[2] === 100), "R 100 mm mandata alla XIAO (setr
 await surf(10); ok(/\+17,3\d/.test(await text("#mBig")) && /10,0°/.test(await text("#mDeg")), "mm e gradi con R 100: " + await text("#mBig") + " " + await text("#mDeg"));
 await shot("goniometro");
 await goHome(); await p.click("#hSetup");
+ok(await p.isVisible("#rail .tab[data-v=setup][aria-selected=true]"), "barra dei pomelli: Set up acceso");
+await p.click(".acc-h[data-acc=xiao]"); await p.click(".acc-h[data-acc=dir]");
 ok(await p.inputValue("#pCtol") === "0.50", "parametri letti dalla XIAO (tolleranza 0,50)");
 await p.fill("#pCtol", "0.8"); await p.click("#pSend");
 ok(await until(() => window.RZA.V[19] === 80), "nuova tolleranza mandata (setp;ctol)");
 await p.click("#dxCome"); ok(await p.evaluate(() => localStorage.getItem("ang_dxgirata")) === "false" && (await p.getAttribute("#dxCome", "class")).includes("pri"), "Setup: XIAO sulla DX «come sulla SX» salvato");
 await p.click("#dxGir"); ok(await p.evaluate(() => localStorage.getItem("ang_dxgirata")) === "true", "Setup: XIAO sulla DX «girata» (predefinito)");
-await p.click("[data-bg=dark]"); await p.click("#vSetup [data-lang=en]");
+await p.selectOption("#modeSel", "dark"); ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor) === "rgb(27, 31, 37)", "tema Scuro (come Flight Dashboard)");
+await p.click("#vSetup [data-lang=en]");
 ok(/XIAO parameters/.test(await text("#vSetup")), "lingua inglese");
 await shot("setup");
 await p.click("#vSetup [data-lang=fr]"); ok(/Paramètres de la XIAO/.test(await text("#vSetup")), "lingua francese");
-await p.click("#vSetup [data-lang=it]"); await p.click("[data-bg=light]");
-await p.click("#back"); await p.click("#hGuide"); ok(/Bluefy/.test(await text("#guideBody")), "guida: istruzioni per Bluefy");
+await p.click("#vSetup [data-lang=it]"); await p.selectOption("#modeSel", "blue");
+{ const [dl2] = await Promise.all([p.waitForEvent("download"), p.click(".acc-h[data-acc=bk]").then(() => p.click("#bkExport"))]);
+  const bk = JSON.parse(fs.readFileSync(await dl2.path(), "utf8"));
+  ok(bk.format === "rz-angle-backup" && bk.rows.length === 1 && bk.settings.ang_mode === "blue", "copia di sicurezza: impostazioni e misure in un file"); }
+await p.click("#rail .tab[data-v=guide]"); ok(/Bluefy/.test(await text("#guideBody")), "guida: istruzioni per Bluefy");
 
 console.log("Browser senza Bluetooth (Safari su iPhone)");
 const p2 = await ctx.newPage(); await p2.addInitScript(() => { try { delete Navigator.prototype.bluetooth; } catch (e) {} Object.defineProperty(navigator, "bluetooth", { value: undefined }); });

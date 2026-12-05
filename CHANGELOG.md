@@ -1,5 +1,14 @@
 # Storico delle versioni
 
+## V2.0 — 5 dicembre 2026
+- Richiesta di Roberto: **stesse impostazioni, colori, formati e pulsanti di RZ Flight Dashboard** (v2.0.33) e uso anche dal **PC**.
+  - **Barra con i pomelli** in metallo e la spia (Home, Misura, Archivio, Guida, Set up): a sinistra sul PC (si allarga col mouse e mostra i nomi), in basso sul telefono.
+  - **Barra in alto** come Flight Dashboard: logo, versione e nome della pagina.
+  - **Benvenuto «cabina»**: logo RZ 3D, bandierine, «Vai all'app», titolo grande in rilievo, griglia, strisce LED ai lati (mostrano la batteria della XIAO), logo esagonale al centro e pomelli rotondi Collega / Demo / Archivio / Guida, pomello Set up in basso a sinistra.
+  - **Set up a sezioni** che si aprono e chiudono: Aspetto (lingua con le bandierine, **tema Blu / Chiaro / Scuro** come Flight Dashboard, animazioni sì/no, pagina di benvenuto all'avvio sì/no), Parametri della XIAO, Verso e montaggio, **Copia di sicurezza** (Esporta / Importa: impostazioni, modelli e misure in un file .json). I vecchi colori a scelta (sfondo, colore principale, barra) sono sostituiti dai tre temi.
+  - **PC** (Chrome o Edge con il Bluetooth): nella misura numero e quadrante grandi uno accanto all'altro, bottoni più grandi; sul PC i file si scaricano, sul telefono si condividono.
+- Prove: barra dei pomelli, tema Scuro, copia di sicurezza. File: index.html V2.0, sw.js (`CACHE = rz-angle-v2.0`), tests/run.mjs V2.0.
+
 ## V1.7 — 3 dicembre 2026
 - Richiesta di Roberto: **icona nuova** nello stile delle altre app (RZ Flight Dashboard, RZ Meteo): esagono in metallo 3D con il vetrino blu, l'angolo verde luminoso e la scala da goniometro, su sfondo blu scuro con la griglia leggera. È lo stesso logo della schermata iniziale. Tutte le misure: 512, 192, 180 (iPhone), 32 (favicon) e «maskable» per Android.
 - File: `icons/*.png`, `tools/icona/genera.mjs` V1.1, index.html V1.7 (solo versione), sw.js (`CACHE = rz-angle-v1.7`).
