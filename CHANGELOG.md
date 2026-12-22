@@ -1,5 +1,9 @@
 # Storico delle versioni
 
+## GUIDA V1.0 — 22 dicembre 2026 · chiusura della revisione V3 «Dual sensor»
+- Nuovi `GUIDA.md` V1.0 e `RZ-Angle-Guida-V3.pdf`: guida d'uso breve, installazione dell'app su PC, Android e iPhone (Bluefy), caricamento del firmware con l'Arduino IDE, scelta del lato DX, costruzione del sensore (XIAO nRF52840 Sense, LiPo 401520, interruttore SS12D00G3, magnete, ricarica).
+- Revisione V3 chiusa da Roberto con app **V3.1** e firmware **RZXiao V3.4**; le prossime modifiche saranno V4. Codice dell'app invariato.
+
 ## V3.0 «Dual sensor» — 22 dicembre 2026
 - **Provata da Roberto con le due XIAO vere (firmware RZXiao V3.3) lo stesso giorno: riuscita.**
 - Decisione di Roberto: **due sensori in diretta** (`rz-hub/docs/rzxiao-app.md` sezione 8), passo 2 del piano. Serve il firmware **RZXiao V3.3** su tutte e due le XIAO; con una XIAO V2.x l'app funziona come prima.

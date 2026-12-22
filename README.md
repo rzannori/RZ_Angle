@@ -11,6 +11,10 @@ Fa le stesse cose del hub RZ Hub (pagine 12–15 del display):
 - **XIAO finta** (demo) per provare l'app senza la scheda;
 - aspetto di **RZ Flight Dashboard** (dalla V1.1): tema Blu, schermata iniziale col cielo, bottoni in metallo con la spia, animazioni, quadrante con la lancetta che segue la lettura (semicerchio verticale: +90° in alto … −90° in basso dalla V1.6).
 
+
+> **Guida completa** (uso, installazione su PC e telefono, firmware, costruzione dei sensori): [`GUIDA.md`](GUIDA.md) · PDF da stampare: [`RZ-Angle-Guida-V3.pdf`](RZ-Angle-Guida-V3.pdf).
+> Revisione **V3 «Dual sensor» chiusa** il 22/12/2026 con app V3.1 e firmware RZXiao V3.4: le prossime modifiche andranno in una nuova revisione principale (V4).
+
 ## Edizioni
 | Edizione | Versioni | Cosa fa | Dove |
 |---|---|---|---|
@@ -43,6 +47,7 @@ La XIAO accetta **una sola connessione alla volta**: o il hub o il telefono.
 | `index.html` (tutta l'app) | **V3.1** «Dual sensor» |
 | `sw.js` (offline, pagina prima dalla rete; `CACHE = rz-angle-v3.1`) | V1.5 (solo `CACHE` cambiata) |
 | `tests/run.mjs` (prove) | V3.1 |
+| `GUIDA.md` + `RZ-Angle-Guida-V3.pdf` (guida d'uso, installazione, firmware, costruzione dei sensori) | V1.0 |
 
 Storico in `CHANGELOG.md`; ogni rilascio ha un tag `vX.Y`. Il firmware della XIAO e la documentazione del protocollo stanno nel repository **rz-hub** (`firmware/nodi/RZXiao_v3.4/`, `docs/rzxiao-app.md`).
 
