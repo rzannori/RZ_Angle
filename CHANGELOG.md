@@ -1,6 +1,7 @@
 # Storico delle versioni
 
 ## V3.0 «Dual sensor» — 22 dicembre 2026
+- **Provata da Roberto con le due XIAO vere (firmware RZXiao V3.3) lo stesso giorno: riuscita.**
 - Decisione di Roberto: **due sensori in diretta** (`rz-hub/docs/rzxiao-app.md` sezione 8), passo 2 del piano. Serve il firmware **RZXiao V3.3** su tutte e due le XIAO; con una XIAO V2.x l'app funziona come prima.
 - **Menu**: con la DX collegata compare **«2 sensori (diretta)»** e la batteria della DX (anche in fondo alla misura).
 - **Diretta**: zero di SX e DX insieme; due letture grandi (SX azzurra, DX arancione) e due lancette; tabella Max/min di SX e DX con i **pallini** delle corse uguali; il **verso** (stesso verso = elevatore/butterfly, verso opposto = alettoni) riconosciuto da solo; **Inverti SX / Inverti DX**; **Fine adesso**, **Ricomincia**, Menu. La misura si chiude da sola quando le ultime corse sono uguali.
