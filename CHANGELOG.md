@@ -1,5 +1,15 @@
 # Storico delle versioni
 
+## V3.0 «Dual sensor» — 22 dicembre 2026
+- Decisione di Roberto: **due sensori in diretta** (`rz-hub/docs/rzxiao-app.md` sezione 8), passo 2 del piano. Serve il firmware **RZXiao V3.3** su tutte e due le XIAO; con una XIAO V2.x l'app funziona come prima.
+- **Menu**: con la DX collegata compare **«2 sensori (diretta)»** e la batteria della DX (anche in fondo alla misura).
+- **Diretta**: zero di SX e DX insieme; due letture grandi (SX azzurra, DX arancione) e due lancette; tabella Max/min di SX e DX con i **pallini** delle corse uguali; il **verso** (stesso verso = elevatore/butterfly, verso opposto = alettoni) riconosciuto da solo; **Inverti SX / Inverti DX**; **Fine adesso**, **Ricomincia**, Menu. La misura si chiude da sola quando le ultime corse sono uguali.
+- **Risultato «2 sensori»**: Max con Max e min con min, senza la riga dello zero DX; con differenze fuori tolleranza **«Correggi SX» / «Correggi DX»** → **«Regola la SX / DX»**: si vede dal vivo solo quel lato con l'obiettivo preso dall'altro (Max se la superficie è in su, min se in giù) e la differenza verde/rossa → **«Torna al confronto»** (corse azzerate, zeri uguali) → nuovo Risultato. Si salva come sempre (stesso file del hub, zero DX vuoto).
+- **Set up**: «Corse uguali per chiudere» e «Tolleranza delle corse» tra i parametri della XIAO; nuova sezione **«Due sensori»** (stato della DX, «Questa XIAO diventa la DX», «Rimetti la XIAO DX come SX», verso della DX).
+- **XIAO finta**: bottone «Accendi la XIAO DX»: stick che muove le due superfici (col differenziale), movimento automatico con sosta a fondo corsa, corsa della DX in %, alettoni/elevatore.
+- Guida: capitolo 11 «Due sensori in diretta» (IT/EN/FR). Etichetta «Dual sensor» nella pagina di benvenuto.
+- Prove `node tests/run.mjs`: tutte passate (aggiunte 22 prove della diretta con la XIAO finta). File: `index.html` V3.0, `sw.js` (CACHE `rz-angle-v3.0`), `tests/run.mjs` V3.0, `README.md`.
+
 ## Edizioni — 22 dicembre 2026
 - Richiesta di Roberto: **V1.x–V2.x = «Single sensor»**, **V3.x = «Dual sensor»** (due XIAO in diretta, `rz-hub/docs/rzxiao-app.md` sezione 8). L'ultima «Single sensor», la **V2.0**, resta nel ramo GitHub **`v2-single-sensor`**; `main` diventerà la V3.0 «Dual sensor». Solo `README.md` e `CHANGELOG.md`: l'app non cambia.
 
