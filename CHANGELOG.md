@@ -1,6 +1,9 @@
 # Storico delle versioni
 
-## V2.0 — 5 dicembre 2026
+## Edizioni — 22 dicembre 2026
+- Richiesta di Roberto: **V1.x–V2.x = «Single sensor»**, **V3.x = «Dual sensor»** (due XIAO in diretta, `rz-hub/docs/rzxiao-app.md` sezione 8). L'ultima «Single sensor», la **V2.0**, resta nel ramo GitHub **`v2-single-sensor`**; `main` diventerà la V3.0 «Dual sensor». Solo `README.md` e `CHANGELOG.md`: l'app non cambia.
+
+## V2.0 «Single sensor» — 5 dicembre 2026
 - Richiesta di Roberto: **stesse impostazioni, colori, formati e pulsanti di RZ Flight Dashboard** (v2.0.33) e uso anche dal **PC**.
   - **Barra con i pomelli** in metallo e la spia (Home, Misura, Archivio, Guida, Set up): a sinistra sul PC (si allarga col mouse e mostra i nomi), in basso sul telefono.
   - **Barra in alto** come Flight Dashboard: logo, versione e nome della pagina.

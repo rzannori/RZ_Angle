@@ -11,6 +11,12 @@ Fa le stesse cose del hub RZ Hub (pagine 12–15 del display):
 - **XIAO finta** (demo) per provare l'app senza la scheda;
 - aspetto di **RZ Flight Dashboard** (dalla V1.1): tema Blu, schermata iniziale col cielo, bottoni in metallo con la spia, animazioni, quadrante con la lancetta che segue la lettura (semicerchio verticale: +90° in alto … −90° in basso dalla V1.6).
 
+## Edizioni
+| Edizione | Versioni | Cosa fa | Dove |
+|---|---|---|---|
+| **Single sensor** | V1.x – V2.x | una XIAO: SX poi DX | ultima: V2.0, ramo GitHub **`v2-single-sensor`** |
+| **Dual sensor** | V3.x | in più: due XIAO («RZXiao-SX» + «RZXiao-DX») in diretta; la modalità a 1 sensore resta | ramo `main` (in arrivo: passo 2 del piano, firmware RZXiao V3.x «Dual sensor») |
+
 ## Aspetto (dalla V2.0)
 Come **RZ Flight Dashboard v2**: barra con i pomelli in metallo (a sinistra sul PC, in basso sul telefono), benvenuto «cabina» con il titolo grande e le strisce LED (che mostrano la batteria della XIAO), Set up a sezioni: **Aspetto** (lingua, tema Blu / Chiaro / Scuro, animazioni, benvenuto all'avvio), **Parametri della XIAO**, **Verso e montaggio**, **Copia di sicurezza** (impostazioni, modelli e misure in un file, per cambiare telefono o passare al PC).
 
