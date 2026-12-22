@@ -1,4 +1,4 @@
-/* Prove automatiche di RZ Angle V3.0 (Playwright + Chromium).
+/* Prove automatiche di RZ Angle V3.1 (Playwright + Chromium).
    Uso:  node tests/run.mjs        (dalla cartella principale; serve Playwright: npm i -g playwright)
    Avvia un piccolo server locale, apre l'app con un telefono simulato e fa una misura completa con la XIAO finta
    (Escursioni SX/DX, zero DX col trim, risultato, salvataggio, archivio, CSV). Esce con codice 1 se qualcosa fallisce.
@@ -42,7 +42,7 @@ if (errs.length) console.log(errs);
 const pl = await p.evaluate(() => {
   const l = "RZN1;rzstick;RZXiao;7;7;1;50;1294;1500;87;0;100;1294;-1050;0;0;1294;-1050;-1294;1050;1;1;12;50;50;100;1;1;1";
   const m = window.RZA.parseLine(l); return { n: m && m.v.length, r: m && m.v[2], v31: m && m.v[31], bad: window.RZA.parseLine("RZN1;rzstick;x;1;2;3"), other: window.RZA.parseLine(l.replace("rzstick", "cgscale")) }; });
-ok(pl.n === 32 && pl.r === 50 && pl.v31 === 0, "riga di stato V2.x (25 valori): completata a 32, R = 50");
+ok(pl.n === 33 && pl.r === 50 && pl.v31 === 0, "riga di stato V2.x (25 valori): completata a 33, R = 50");
 ok(pl.bad === null && pl.other === null, "righe corte o di altri dispositivi scartate");
 ok(await p.evaluate(() => window.RZA.iDx(1294, -1290) === 1290 && window.RZA.iDx(-1050, 1040) === -1040 && window.RZA.iDiff(1294, 1290) === -4),
   "valore DX col segno della SX, differenza |DX| − |SX|");
@@ -160,7 +160,7 @@ await p.click("#vSetup [data-lang=it]"); await p.selectOption("#modeSel", "blue"
   ok(bk.format === "rz-angle-backup" && bk.rows.length === 1 && bk.settings.ang_mode === "blue", "copia di sicurezza: impostazioni e misure in un file"); }
 await p.click("#rail .tab[data-v=guide]"); ok(/Bluefy/.test(await text("#guideBody")), "guida: istruzioni per Bluefy");
 
-console.log("Due sensori in diretta (V3.0 «Dual sensor»)");
+console.log("Due sensori (V3.x «Dual sensor»)");
 await goHome(); await p.click("#hContinue"); await p.waitForTimeout(300);
 if (await scr() !== 1) await p.click("#back");
 ok(await until(() => window.RZA.V[0] === 1), "menu della XIAO");
@@ -168,17 +168,35 @@ ok(!(await p.isVisible("#bC")), "senza DX: niente bottone «2 sensori»");
 await p.click("#dDx");
 ok(await until(() => window.RZA.V[25] === 1), "XIAO DX finta accesa: valore 25 = 1 (collegata)");
 ok(await until(() => document.getElementById("bC").offsetParent !== null) && /2 sensori/.test(await text("#bC")) && /DX collegata/.test(await text("#l3")), "menu: bottone «2 sensori (diretta)» e batteria della DX");
+await p.click("#bA");
+ok(await until(() => window.RZA.pop === "goniook"), "Goniometro con la DX: zero calcolato");
+await p.click("#popA");
+await p.evaluate(() => { window.RZA.fake.stick = 1; }); await p.waitForTimeout(1600);
+ok(await p.isVisible("#dials2") && !(await p.isVisible("#surf")) && await p.isVisible("#mDual"), "Goniometro con la DX: due quadranti e due letture");
+{ const tl = await p.getAttribute("#sfBar_L", "transform"), tr = await p.getAttribute("#sfBar_R", "transform");
+  ok(/rotate\(-(19|20)\./.test(tl) && /rotate\((11|12)\./.test(tr), "lancette: SX su 20°, DX giù 12° (alettoni) (" + tl + " / " + tr + ")"); }
+ok(/\+34,[12]\d/.test(await text("#dNs")) && /20,0°/.test(await text("#dGs")), "SX: mm e gradi (" + await text("#mDual") + ")");
+await shot("goniometro-2");
+await p.evaluate(() => { window.RZA.fake.stick = 0; }); await p.click("#bB");
+ok(await until(() => window.RZA.V[0] === 1), "di nuovo il menu");
 await p.click("#bC");
 ok(await until(() => window.RZA.pop === "stab") && /Zero di SX e DX/.test(await text("#popT")), "zero di SX e DX insieme");
 ok(await until(() => window.RZA.pop === "dirok"), "zero fatto: finestra della diretta");
 await p.click("#popA");
 ok(await until(() => window.RZA.V[0] === 12 && !window.RZA.pop), "schermata 12 «Diretta»");
 ok(await p.isVisible("#mDual") && await p.isVisible("#dTab") && !(await p.isVisible("#mOne")), "due letture (SX, DX) e tabella Max/min");
-await p.click("#dAuto");
-ok(await until(() => /Verso opposto/.test(document.getElementById("l2").textContent), null, 8000), "alettoni: «Verso opposto» riconosciuto da solo");
-ok(await until(() => document.querySelectorAll("#dTab .dots i.on").length >= 4, null, 9000), "pallini delle corse uguali");
+ok(/Registra/.test(await text("#bA")) && /Menu/.test(await text("#bB")), "registrazione col pulsante (predefinita): Registra / Menu");
+ok(await p.isVisible("#sfBar2"), "diretta: c'è anche la lancetta della DX");
+const stick = async u => { await p.evaluate(u => { window.RZA.fake.stick = u; }, u); await p.waitForTimeout(1600); };
+await stick(1);
+ok(/Verso opposto/.test(await text("#l2")), "alettoni: «Verso opposto» riconosciuto da solo");
+await p.click("#bA"); await p.waitForTimeout(400);
+ok(/\+34,[12]\d/.test(await text("#dXs")) && /−19,[2-4]\d/.test(await text("#dMd")) && /–/.test(await text("#dMs")), "Registra (stick a destra): Max SX e min DX insieme");
+await stick(-1); await p.click("#bA"); await p.waitForTimeout(400);
+ok(/Risultato/.test(await text("#bA")) && /Ripeti/.test(await text("#bB")) && /registrati/.test(await text("#l1")), "Registra (stick a sinistra): tutti e quattro, bottoni Risultato / Ripeti");
 await shot("diretta");
-ok(await until(() => window.RZA.view === "res", null, 40000), "la misura si chiude da sola (3 corse uguali) → Risultato");
+await stick(0); await p.click("#bA");
+ok(await until(() => window.RZA.view === "res"), "Risultato");
 await p.waitForTimeout(1800);
 ok(/2 sensori/.test(await text("#vRes h2")) && !(await p.isVisible("#rZbox")), "Risultato «2 sensori», senza riga dello zero DX");
 ok(/\+34,[12]\d/.test(await text("#rXs")) && /\+31,[89]\d|\+32,0\d/.test(await text("#rXd")) && (await p.getAttribute("#rXf", "class")) === "bad",
@@ -193,9 +211,9 @@ ok(/Regola la DX/.test(await text("#mTitT")) && /Obiettivo: Max SX = \+34,[12]\d
 ok((await p.getAttribute("#l2", "class")) === "ok", "corsa DX regolata (100 %): differenza verde (" + await text("#l2") + ")");
 await shot("regola-dx");
 await p.click("#bA");
-ok(await until(() => window.RZA.V[0] === 12), "«Torna al confronto»: di nuovo la diretta, corse azzerate");
-await p.click("#dAuto");
-ok(await until(() => window.RZA.view === "res", null, 40000), "nuovo Risultato");
+ok(await until(() => window.RZA.V[0] === 12), "«Torna al confronto»: di nuovo la diretta, registrazioni azzerate");
+await stick(1); await p.click("#bA"); await stick(-1); await p.click("#bA"); await p.waitForTimeout(400); await stick(0); await p.click("#bA");
+ok(await until(() => window.RZA.view === "res"), "nuovo Risultato");
 await p.waitForTimeout(1800);
 ok((await p.getAttribute("#rXf", "class")) === "ok" && (await p.getAttribute("#rNf", "class")) === "ok" && !(await p.isVisible("#rFix")), "ora SX e DX uguali: tutto verde, niente «Correggi»");
 await p.evaluate(() => { window.RZA.fake.auto = false; window.RZA.fake.stick = 0; });
@@ -205,6 +223,18 @@ await p.click("#rSave"); await p.fill("#svModel", "Pike Precision 2"); await p.c
 await goHome(); await p.click("#hSetup"); await p.click(".acc-h[data-acc=dual]");
 ok(/collegata · batteria 72%/.test(await text("#dualSt")) && await p.inputValue("#pNcor") === "3" && await p.inputValue("#pAtol") === "0.30", "Set up: stato della DX, corse 3, tolleranza 0,30");
 await p.click("#vSetup [data-lang=en]"); ok(/Two sensors/.test(await text("#vSetup")), "testi in inglese"); await p.click("#vSetup [data-lang=it]");
+ok((await p.getAttribute("#dRegP", "class")).includes("pri"), "Set up: registrazione col pulsante (predefinita)");
+await p.click("#dRegA");
+ok(await until(() => window.RZA.V[32] === 1), "Set up: registrazione automatica scelta (setp;dauto;1)");
+await p.click("#rail .tab[data-v=meas]"); await p.waitForTimeout(300);
+if (await p.evaluate(() => window.RZA.view) === "res") await p.click("#rMenu"); else if (await scr() !== 1) await p.click("#back");
+ok(await until(() => window.RZA.V[0] === 1 && window.RZA.view === "meas"), "di nuovo il menu della XIAO");
+await p.click("#bC"); await until(() => window.RZA.pop === "dirok"); await p.click("#popA");
+ok(/Fine adesso/.test(await text("#bA")), "automatica: bottoni Fine adesso / Ricomincia");
+await p.click("#dAuto");
+ok(await until(() => document.querySelectorAll("#dTab .dots i.on").length >= 4, null, 12000), "pallini delle corse uguali");
+ok(await until(() => window.RZA.view === "res", null, 40000), "automatica: la misura si chiude da sola (3 corse uguali)");
+await p.evaluate(() => { window.RZA.fake.auto = false; window.RZA.fake.stick = 0; });
 
 console.log("Browser senza Bluetooth (Safari su iPhone)");
 const p2 = await ctx.newPage(); await p2.addInitScript(() => { try { delete Navigator.prototype.bluetooth; } catch (e) {} Object.defineProperty(navigator, "bluetooth", { value: undefined }); });

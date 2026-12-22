@@ -15,12 +15,13 @@ Fa le stesse cose del hub RZ Hub (pagine 12–15 del display):
 | Edizione | Versioni | Cosa fa | Dove |
 |---|---|---|---|
 | **Single sensor** | V1.x – V2.x | una XIAO: SX poi DX | ultima: V2.0, ramo GitHub **`v2-single-sensor`** |
-| **Dual sensor** | V3.x | in più: due XIAO («RZXiao-SX» + «RZXiao-DX») in diretta; la modalità a 1 sensore resta | ramo `main`: **V3.0** (serve il firmware RZXiao **V3.3** o successivo su tutte e due le XIAO) |
+| **Dual sensor** | V3.x | in più: due XIAO («RZXiao-SX» + «RZXiao-DX») in diretta; la modalità a 1 sensore resta | ramo `main`: **V3.1** (serve il firmware RZXiao **V3.4** o successivo su tutte e due le XIAO) |
 
-## Due sensori in diretta (dalla V3.0)
-Con la XIAO DX accesa e collegata alla SX, nel menu compare **«2 sensori (diretta)»**: zero di SX e DX insieme, poi si muove lo stick
-da un fondo corsa all'altro più volte; per ogni superficie si segnano Max (su) e min (giù) e la misura si chiude da sola quando le
-ultime 3 corse sono uguali entro 0,3 mm (Set up). Il Risultato confronta Max con Max e min con min; con differenze rosse
+## Due sensori (dalla V3.0)
+Con la XIAO DX accesa e collegata alla SX il **Goniometro** mostra due quadranti uno di fronte all'altro (V3.1) e nel menu compare
+**«2 sensori (diretta)»**: zero di SX e DX insieme, poi stick a un fondo corsa → **Registra**, all'altro → **Registra** (V3.1: ogni
+superficie si segna da sola come Max o min dal suo segno); in Set up si può scegliere la registrazione **automatica** (corse ripetute,
+si chiude da sola con 3 corse uguali entro 0,3 mm). Il Risultato confronta Max con Max e min con min; con differenze rosse
 **«Correggi SX / DX»** mostra dal vivo un lato con l'obiettivo preso dall'altro, poi **«Torna al confronto»**. La scelta SX/DX
 di ogni XIAO si fa una volta (Set up → «Due sensori»). La XIAO finta ha anche la DX (stick, movimento automatico, corsa della DX).
 
@@ -39,11 +40,11 @@ La XIAO accetta **una sola connessione alla volta**: o il hub o il telefono.
 ## Versioni
 | File | Versione |
 |---|---|
-| `index.html` (tutta l'app) | **V3.0** «Dual sensor» |
-| `sw.js` (offline, pagina prima dalla rete; `CACHE = rz-angle-v3.0`) | V1.5 (solo `CACHE` cambiata) |
-| `tests/run.mjs` (prove) | V3.0 |
+| `index.html` (tutta l'app) | **V3.1** «Dual sensor» |
+| `sw.js` (offline, pagina prima dalla rete; `CACHE = rz-angle-v3.1`) | V1.5 (solo `CACHE` cambiata) |
+| `tests/run.mjs` (prove) | V3.1 |
 
-Storico in `CHANGELOG.md`; ogni rilascio ha un tag `vX.Y`. Il firmware della XIAO e la documentazione del protocollo stanno nel repository **rz-hub** (`firmware/nodi/RZXiao_v3.3/`, `docs/rzxiao-app.md`).
+Storico in `CHANGELOG.md`; ogni rilascio ha un tag `vX.Y`. Il firmware della XIAO e la documentazione del protocollo stanno nel repository **rz-hub** (`firmware/nodi/RZXiao_v3.4/`, `docs/rzxiao-app.md`).
 
 ## Struttura
 - `index.html` — tutta l'app (HTML, stile e un solo script).
@@ -55,7 +56,7 @@ Storico in `CHANGELOG.md`; ogni rilascio ha un tag `vX.Y`. Il firmware della XIA
 
 ## Protocollo (in breve)
 Servizio UART Nordic `6e400001-b5a3-f393-e0a9-e50e24dcca9e`: la XIAO **notifica** sulla TX (`…0003`) 4 volte al secondo una riga
-`RZN1;rzstick;RZXiao-SX;<num>;<25 valori (firmware V2.x) o fino a 32 (V3.x: DX e corse)>` (mm e gradi in centesimi); il telefono **scrive** sulla RX (`…0002`) i comandi `RZH1;…`
+`RZN1;rzstick;RZXiao-SX;<num>;<25 valori (firmware V2.x) o fino a 33 (V3.x: DX, corse, modo di registrazione)>` (mm e gradi in centesimi); il telefono **scrive** sulla RX (`…0002`) i comandi `RZH1;…`
 (`gonio`, `incl`, `menu`, `dx`, `blu`, `setr;<R>`, `rec;max`, `rec;min`, `recclr`, `setp;<chiave>;<valore>`, `pdef`, `snd;0/1`; dalla V3.0 anche `incl2`, `regsx`, `regdx`, `confronto`, `setp;inv;t`, `lato;dx`, `adx;…`).
 Dettagli in rz-hub `docs/rzxiao-app.md`.
 
