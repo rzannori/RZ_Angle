@@ -13,6 +13,7 @@ Fa le stesse cose del hub RZ Hub (pagine 12–15 del display):
 
 
 > **Guida completa** (uso, installazione su PC e telefono, firmware, costruzione dei sensori): [`GUIDA.md`](GUIDA.md) · PDF da stampare: [`RZ-Angle-Guida-V4.pdf`](RZ-Angle-Guida-V4.pdf).
+> **Video** della V4.0 (1 min 55 s): [`video/RZ-Angle-V4.0.mp4`](video/RZ-Angle-V4.0.mp4) — sensori, Goniometro a due quadranti, diretta con Registra, «Differenze rosse» e correzione della DX.
 > Revisione **V3 «Dual sensor» chiusa** il 22/12/2026 con app V3.1 e firmware RZXiao V3.4. **V4.0** (24/12/2026): correzione di un lato come il hub V20.5; il firmware delle XIAO non cambia (V3.4).
 
 ## Edizioni
@@ -50,6 +51,7 @@ La XIAO accetta **una sola connessione alla volta**: o il hub o il telefono.
 | `index.html` (tutta l'app) | **V4.0** «Dual sensor» |
 | `sw.js` (offline, pagina prima dalla rete; `CACHE = rz-angle-v4.0`) | V1.5 (solo `CACHE` cambiata) |
 | `tests/run.mjs` (prove) | V4.0 |
+| `video/RZ-Angle-V4.0.mp4` (video dimostrativo) | V4.0 |
 | `GUIDA.md` + `RZ-Angle-Guida-V4.pdf` (guida d'uso, installazione, firmware, costruzione dei sensori) | V2.0 |
 
 Storico in `CHANGELOG.md`; ogni rilascio ha un tag `vX.Y`. Il firmware della XIAO e la documentazione del protocollo stanno nel repository **rz-hub** (`firmware/nodi/RZXiao_v3.4/`, `docs/rzxiao-app.md`).

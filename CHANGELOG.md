@@ -1,5 +1,8 @@
 # Storico delle versioni
 
+## Video V4.0 — 24 dicembre 2026
+- Nuovo `video/RZ-Angle-V4.0.mp4` (1 min 55 s, verticale, con musica scelta da Roberto): foto dei due sensori e del fissaggio a magnete, Goniometro a due quadranti, diretta con Registra, finestra «Differenze rosse», correzione della DX e Risultato coi valori nuovi. Girato con la XIAO finta, senza le schermate demo. Link nel `README.md`. Codice dell'app invariato (V4.0).
+
 ## V4.0 «Dual sensor» — 24 dicembre 2026 (nuova revisione principale)
 - Richiesta di Roberto: correggere un lato come sul hub (firmware hub V20.0 → V20.5). Il firmware delle XIAO **non cambia** (RZXiao V3.4).
   - Risultato con differenze rosse: finestra **«Differenze rosse»** con la tabella in grande (Max/min, SX, DX, Diff. verde/rossa) e i bottoni **«Va bene così»** (resta il Risultato, si può salvare) / **«Correggi»** → **«Correggi SX / DX»**.
