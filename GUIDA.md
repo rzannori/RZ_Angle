@@ -1,7 +1,7 @@
 # RZ Angle + RZXiao «Dual sensor» — Guida
-**Versione della guida V1.0 — 22 dicembre 2026** · app **RZ Angle V3.1** · firmware **RZXiao V3.4** (`RZXiao_v3.4`)
+**Versione della guida V2.0 — 24 dicembre 2026** · app **RZ Angle V4.0** · firmware **RZXiao V3.4** (`RZXiao_v3.4`)
 
-Revisione «Dual sensor» (V3.x) **chiusa**: le prossime modifiche faranno parte di una nuova revisione principale (V4).
+Revisione V4: la correzione di un lato funziona come sul hub (V20.5). Il firmware delle XIAO è lo stesso della V3 (V3.4).
 
 ---
 
@@ -44,8 +44,18 @@ Revisione «Dual sensor» (V3.x) **chiusa**: le prossime modifiche faranno parte
 2. Porta lo stick a un fondo corsa e premi **Registra**, poi all'altro fondo corsa e di nuovo **Registra**. Ogni superficie si segna da sola come **Max** (in su) o **min** (in giù), anche con gli alettoni che vanno in verso opposto.
 3. Controllo: con la superficie in su il numero deve essere **positivo** su tutte e due. Se una è al contrario, premi **Inverti SX** o **Inverti DX**.
 4. **Risultato**: si confronta Max con Max e min con min.
-5. Se c'è una differenza **rossa**: **Salva** (va bene così), oppure **Correggi SX / DX**. Vedi dal vivo solo quel lato, con l'obiettivo preso dall'altro. Regola la corsa col radiocomando fino al **verde** e premi **«Torna al confronto»** per misurare di nuovo.
+5. Se c'è una differenza **rossa** si apre la finestra **«Differenze rosse»** con la tabella:
+    - **Va bene così**: resta il Risultato e puoi salvare;
+    - **Correggi** → scegli **Correggi SX** o **Correggi DX**.
 6. Se preferisci, in Set up → «Due sensori» c'è la registrazione **automatica**: muovi lo stick più volte e la misura si chiude da sola quando 3 corse sono uguali.
+
+### Correggere un lato
+1. In grande e sul quadrante vedi **solo il lato da regolare**. I segni vuoti sul quadrante sono l'**obiettivo** (l'altro lato).
+2. In tabella l'altro lato è bianco. Il lato che regoli è **grigio** (valori vecchi) finché non registri. La differenza è verde o rossa.
+3. Regola la corsa col radiocomando. Porta la superficie a fondo corsa: la riga dice «Max: differenza x mm» (o «min»), verde o rossa dal vivo.
+4. Premi **Registra**: in su diventa il Max nuovo, in giù il min nuovo. Al neutro non registra niente. Se registri di nuovo, il valore viene sostituito.
+5. Quando Max e min sono **verdi** compare **«Torna al confronto»**. Se all'inizio era rosso solo il Max, basta registrare il Max; se erano rossi tutti e due, vanno sistemati tutti e due.
+6. «Torna al confronto» riporta al **Risultato coi valori nuovi**, ed è con quelli che si salva. **Annulla** (prima di registrare) torna al Risultato com'era; **Ripeti** cancella i valori nuovi e resti nella regolazione.
 
 ### Salvare e archivio
 - **Salva**: scegli il modello e la superficie. La misura resta sul telefono (**Archivio**, con esportazione CSV per Excel).
@@ -125,4 +135,4 @@ L'indirizzo dell'app è **https://rzannori.github.io/RZ_Angle/**. Non va scarica
 4. Prima prova: Goniometro, superficie in su = numero **positivo**. Se è al contrario: **Inverti** nell'app. La scelta resta salvata nella XIAO.
 
 ---
-*File: `RZ_Angle/GUIDA.md` V1.0. Dettagli tecnici: `README.md` di RZ_Angle e `rz-hub/docs/rzxiao-app.md`.*
+*File: `RZ_Angle/GUIDA.md` V2.0. Dettagli tecnici: `README.md` di RZ_Angle e `rz-hub/docs/rzxiao-app.md`.*

@@ -1,5 +1,15 @@
 # Storico delle versioni
 
+## V4.0 «Dual sensor» — 24 dicembre 2026 (nuova revisione principale)
+- Richiesta di Roberto: correggere un lato come sul hub (firmware hub V20.0 → V20.5). Il firmware delle XIAO **non cambia** (RZXiao V3.4).
+  - Risultato con differenze rosse: finestra **«Differenze rosse»** con la tabella in grande (Max/min, SX, DX, Diff. verde/rossa) e i bottoni **«Va bene così»** (resta il Risultato, si può salvare) / **«Correggi»** → **«Correggi SX / DX»**.
+  - Regolazione: in grande e sul quadrante **solo il lato da regolare**, con i segni dell'obiettivo (l'altro lato) e dei valori nuovi; in tabella l'altro lato bianco, il lato regolato **grigio** finché non si registra, differenza verde/rossa; riga di stato «Max/min: differenza x mm», «regola il rosso e Registra», «ancora rosso…», «tutto verde: Torna al confronto».
+  - **Registra** lo fa l'app: ≥ +2 mm = Max nuovo, ≤ −2 mm = min nuovo, al neutro niente; registrare di nuovo sostituisce.
+  - **«Torna al confronto»** solo con almeno un valore nuovo e Max e min verdi (dove non si è registrato vale il valore di prima): manda `blu`, il Risultato mostra **e salva** i valori nuovi; se fosse ancora rosso la finestra si riapre. **«Annulla»** (prima di registrare) torna al Risultato com'era, **«Ripeti»** cancella i valori nuovi.
+  - In più rispetto al hub: le correzioni fatte prima restano (la regolazione parte dal Risultato mostrato, non dai valori della XIAO).
+- Prove `node tests/run.mjs`: tutte passate (due valori rossi, un solo rosso, valore registrato ancora rosso, Annulla, Ripeti, Salva coi valori nuovi).
+- File: `index.html` V4.0, `sw.js` (CACHE `rz-angle-v4.0`), `tests/run.mjs` V4.0, `GUIDA.md` V2.0, `RZ-Angle-Guida-V4.pdf` (prima `…-V3.pdf`), `README.md`.
+
 ## GUIDA V1.0 — 22 dicembre 2026 · chiusura della revisione V3 «Dual sensor»
 - Nuovi `GUIDA.md` V1.0 e `RZ-Angle-Guida-V3.pdf`: guida d'uso breve, installazione dell'app su PC, Android e iPhone (Bluefy), caricamento del firmware con l'Arduino IDE, scelta del lato DX, costruzione del sensore (XIAO nRF52840 Sense, LiPo 401520, interruttore SS12D00G3, magnete, ricarica).
 - Revisione V3 chiusa da Roberto con app **V3.1** e firmware **RZXiao V3.4**; le prossime modifiche saranno V4. Codice dell'app invariato.

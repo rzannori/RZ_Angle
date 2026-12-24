@@ -12,21 +12,24 @@ Fa le stesse cose del hub RZ Hub (pagine 12–15 del display):
 - aspetto di **RZ Flight Dashboard** (dalla V1.1): tema Blu, schermata iniziale col cielo, bottoni in metallo con la spia, animazioni, quadrante con la lancetta che segue la lettura (semicerchio verticale: +90° in alto … −90° in basso dalla V1.6).
 
 
-> **Guida completa** (uso, installazione su PC e telefono, firmware, costruzione dei sensori): [`GUIDA.md`](GUIDA.md) · PDF da stampare: [`RZ-Angle-Guida-V3.pdf`](RZ-Angle-Guida-V3.pdf).
-> Revisione **V3 «Dual sensor» chiusa** il 22/12/2026 con app V3.1 e firmware RZXiao V3.4: le prossime modifiche andranno in una nuova revisione principale (V4).
+> **Guida completa** (uso, installazione su PC e telefono, firmware, costruzione dei sensori): [`GUIDA.md`](GUIDA.md) · PDF da stampare: [`RZ-Angle-Guida-V4.pdf`](RZ-Angle-Guida-V4.pdf).
+> Revisione **V3 «Dual sensor» chiusa** il 22/12/2026 con app V3.1 e firmware RZXiao V3.4. **V4.0** (24/12/2026): correzione di un lato come il hub V20.5; il firmware delle XIAO non cambia (V3.4).
 
 ## Edizioni
 | Edizione | Versioni | Cosa fa | Dove |
 |---|---|---|---|
 | **Single sensor** | V1.x – V2.x | una XIAO: SX poi DX | ultima: V2.0, ramo GitHub **`v2-single-sensor`** |
-| **Dual sensor** | V3.x | in più: due XIAO («RZXiao-SX» + «RZXiao-DX») in diretta; la modalità a 1 sensore resta | ramo `main`: **V3.1** (serve il firmware RZXiao **V3.4** o successivo su tutte e due le XIAO) |
+| **Dual sensor** | V3.x | in più: due XIAO («RZXiao-SX» + «RZXiao-DX») in diretta; la modalità a 1 sensore resta | ultima: V3.1 (chiusa il 22/12/2026) |
+| **Dual sensor** (correzione come il hub) | V4.x | come la V3, con la correzione di un lato del hub V20.5 | ramo `main`: **V4.0** (serve il firmware RZXiao **V3.4** su tutte e due le XIAO) |
 
 ## Due sensori (dalla V3.0)
 Con la XIAO DX accesa e collegata alla SX il **Goniometro** mostra due quadranti uno di fronte all'altro (V3.1) e nel menu compare
 **«2 sensori (diretta)»**: zero di SX e DX insieme, poi stick a un fondo corsa → **Registra**, all'altro → **Registra** (V3.1: ogni
 superficie si segna da sola come Max o min dal suo segno); in Set up si può scegliere la registrazione **automatica** (corse ripetute,
 si chiude da sola con 3 corse uguali entro 0,3 mm). Il Risultato confronta Max con Max e min con min; con differenze rosse
-**«Correggi SX / DX»** mostra dal vivo un lato con l'obiettivo preso dall'altro, poi **«Torna al confronto»**. La scelta SX/DX
+si apre la finestra **«Differenze rosse»** (V4.0, come il hub V20.5): **«Va bene così»** oppure **«Correggi»** → **SX / DX**. Nella regolazione
+si vede solo quel lato; **Registra** (lo fa l'app) prende il Max o il min nuovo, e quando Max e min sono verdi **«Torna al confronto»**
+riporta al Risultato coi valori nuovi (anche nel Salva). La scelta SX/DX
 di ogni XIAO si fa una volta (Set up → «Due sensori»). La XIAO finta ha anche la DX (stick, movimento automatico, corsa della DX).
 
 ## Aspetto (dalla V2.0)
@@ -44,10 +47,10 @@ La XIAO accetta **una sola connessione alla volta**: o il hub o il telefono.
 ## Versioni
 | File | Versione |
 |---|---|
-| `index.html` (tutta l'app) | **V3.1** «Dual sensor» |
-| `sw.js` (offline, pagina prima dalla rete; `CACHE = rz-angle-v3.1`) | V1.5 (solo `CACHE` cambiata) |
-| `tests/run.mjs` (prove) | V3.1 |
-| `GUIDA.md` + `RZ-Angle-Guida-V3.pdf` (guida d'uso, installazione, firmware, costruzione dei sensori) | V1.0 |
+| `index.html` (tutta l'app) | **V4.0** «Dual sensor» |
+| `sw.js` (offline, pagina prima dalla rete; `CACHE = rz-angle-v4.0`) | V1.5 (solo `CACHE` cambiata) |
+| `tests/run.mjs` (prove) | V4.0 |
+| `GUIDA.md` + `RZ-Angle-Guida-V4.pdf` (guida d'uso, installazione, firmware, costruzione dei sensori) | V2.0 |
 
 Storico in `CHANGELOG.md`; ogni rilascio ha un tag `vX.Y`. Il firmware della XIAO e la documentazione del protocollo stanno nel repository **rz-hub** (`firmware/nodi/RZXiao_v3.4/`, `docs/rzxiao-app.md`).
 

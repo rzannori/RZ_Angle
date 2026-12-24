@@ -1,4 +1,4 @@
-/* Prove automatiche di RZ Angle V3.1 (Playwright + Chromium).
+/* Prove automatiche di RZ Angle V4.0 (Playwright + Chromium).
    Uso:  node tests/run.mjs        (dalla cartella principale; serve Playwright: npm i -g playwright)
    Avvia un piccolo server locale, apre l'app con un telefono simulato e fa una misura completa con la XIAO finta
    (Escursioni SX/DX, zero DX col trim, risultato, salvataggio, archivio, CSV). Esce con codice 1 se qualcosa fallisce.
@@ -187,7 +187,7 @@ ok(await until(() => window.RZA.V[0] === 12 && !window.RZA.pop), "schermata 12 �
 ok(await p.isVisible("#mDual") && await p.isVisible("#dTab") && !(await p.isVisible("#mOne")), "due letture (SX, DX) e tabella Max/min");
 ok(/Registra/.test(await text("#bA")) && /Menu/.test(await text("#bB")), "registrazione col pulsante (predefinita): Registra / Menu");
 ok(await p.isVisible("#sfBar2"), "diretta: c'è anche la lancetta della DX");
-const stick = async u => { await p.evaluate(u => { window.RZA.fake.stick = u; }, u); await p.waitForTimeout(1600); };
+const stick = async u => { await p.evaluate(u => { window.RZA.fake.stick = u; }, u); await p.waitForTimeout(2600); };
 await stick(1);
 ok(/Verso opposto/.test(await text("#l2")), "alettoni: «Verso opposto» riconosciuto da solo");
 await p.click("#bA"); await p.waitForTimeout(400);
@@ -197,29 +197,84 @@ ok(/Risultato/.test(await text("#bA")) && /Ripeti/.test(await text("#bB")) && /r
 await shot("diretta");
 await stick(0); await p.click("#bA");
 ok(await until(() => window.RZA.view === "res"), "Risultato");
-await p.waitForTimeout(1800);
+await p.waitForTimeout(1300);
 ok(/2 sensori/.test(await text("#vRes h2")) && !(await p.isVisible("#rZbox")), "Risultato «2 sensori», senza riga dello zero DX");
 ok(/\+34,[12]\d/.test(await text("#rXs")) && /\+31,[89]\d|\+32,0\d/.test(await text("#rXd")) && (await p.getAttribute("#rXf", "class")) === "bad",
   "Max SX 34,2 / DX 93 % = 31,9 mm (R 100): differenza rossa (" + await text("#rXs") + " / " + await text("#rXd") + ")");
-ok(await p.isVisible("#rFix") && /Correggi DX/.test(await text("#rFixD")), "differenze fuori tolleranza: «Correggi SX» / «Correggi DX»");
-await shot("risultato-2");
-await p.evaluate(() => { const f = window.RZA.fake; f.auto = false; f.gain = 1; f.stick = -1; });
-await p.click("#rFixD");
-ok(await until(() => window.RZA.view === "meas" && window.RZA.V[0] === 14), "Correggi DX: schermata 14 «Regola la DX»");
-await p.waitForTimeout(1600);
-ok(/Regola la DX/.test(await text("#mTitT")) && /Obiettivo: Max SX = \+34,[12]\d/.test(await text("#l1")), "obiettivo: il Max della SX (" + await text("#l1") + ")");
-ok((await p.getAttribute("#l2", "class")) === "ok", "corsa DX regolata (100 %): differenza verde (" + await text("#l2") + ")");
+// V4.0: finestra «Differenze rosse» con la tabella
+ok(await p.isVisible("#redM") && /Differenze rosse/.test(await text("#redT")) && (await p.getAttribute("#qXf", "class")) === "bad" && (await p.getAttribute("#qNf", "class")) === "bad",
+  "finestra «Differenze rosse»: tabella con Max e min rossi");
+ok(/Va bene così/.test(await text("#redA")) && /Correggi/.test(await text("#redB")), "bottoni «Va bene così» / «Correggi»");
+await shot("differenze-rosse");
+await p.click("#redA");
+ok(!(await p.isVisible("#redM")) && await p.isVisible("#rSave") && await p.isVisible("#rFix"), "Va bene così: resta il Risultato, si può salvare (o correggere dopo)");
+const regInizio = async (lato) => {   // dal Risultato: Correggi → lato
+  await p.click(lato === "sx" ? "#rFixS" : "#rFixD");
+  return until(lato => window.RZA.view === "meas" && window.RZA.V[0] === (lato === "sx" ? 13 : 14), lato); };
+const cls = async sel => (await p.getAttribute(sel, "class")) || "";
+// caso 1: Max e min rossi, la DX ancora troppo corta → resta «Registra»; Ripeti; Annulla
+await p.evaluate(() => { const f = window.RZA.fake; f.gain = 0.97; f.stick = 0; });
+ok(await regInizio("dx"), "Correggi DX: schermata 14 «Regola la DX»");
+await p.waitForTimeout(1200);
+ok(/Regola la DX/.test(await text("#mTitT")) && await p.isVisible("#mOne") && !(await p.isVisible("#mDual")) && !(await p.isVisible("#sfBar2")), "in grande e sul quadrante solo la DX");
+ok(await p.isVisible("#dTab") && await p.isVisible("#dXf") && (await cls("#dXd")) === "gr" && (await cls("#dXs")) === "" && (await cls("#dXf")) === "bad", "tabella: SX bianca (obiettivo), DX grigia (valori vecchi), differenza rossa");
+ok(/Regola il rosso e Registra/.test(await text("#l1")) && /Registra/.test(await text("#bA")) && /Annulla/.test(await text("#bB")), "al neutro: «regola il rosso e Registra», bottoni Registra / Annulla");
+await p.click("#bA"); await p.waitForTimeout(300);
+ok((await cls("#dXd")) === "gr" && /Annulla/.test(await text("#bB")), "Registra al neutro: non registra niente");
+await stick(-1);   // alettoni: stick a sinistra = DX in su (Max)
+ok(/Max: differenza −[01],\d\d mm/.test(await text("#l1")) && (await cls("#l1")) === "bad", "a fondo corsa: «Max: differenza» rossa dal vivo (" + await text("#l1") + ")");
+await p.click("#bA"); await p.waitForTimeout(300);
+ok((await cls("#dXd")) === "" && (await cls("#dXf")) === "bad" && /Registra/.test(await text("#bA")) && /Ripeti/.test(await text("#bB")), "valore registrato ancora rosso: DX bianca, resta «Registra», «Ripeti»");
+await stick(0);
+ok(/Ancora rosso/.test(await text("#l1")), "al neutro: «ancora rosso: regola e Registra»");
+await p.click("#bB"); await p.waitForTimeout(300);
+ok((await cls("#dXd")) === "gr" && /Annulla/.test(await text("#bB")), "Ripeti: valori nuovi cancellati, di nuovo «Annulla»");
+await p.click("#bB");
+ok(await until(() => window.RZA.view === "res"), "Annulla: di nuovo il Risultato");
+await p.waitForTimeout(1300);
+ok(/\+31,[89]\d|\+32,0\d/.test(await text("#rXd")) && (await p.getAttribute("#rXf", "class")) === "bad", "Annulla: il Risultato è com'era (" + await text("#rXd") + ")");
+ok(await p.isVisible("#redM"), "ancora rosso: la finestra «Differenze rosse» si riapre");
+// caso 2: Max e min rossi → «Torna al confronto» solo dopo averli sistemati tutti e due
+await p.click("#redB"); ok(/Quale lato/.test(await text("#redT")) && /Correggi SX/.test(await text("#redA")) && /Correggi DX/.test(await text("#redB")), "Correggi → scelta del lato");
+await p.evaluate(() => { window.RZA.fake.gain = 1; });
+await p.click("#redB");
+ok(await until(() => window.RZA.view === "meas" && window.RZA.V[0] === 14), "Correggi DX dalla finestra");
+await stick(-1);
+ok((await cls("#l1")) === "ok", "corsa DX regolata (100 %): «Max: differenza» verde (" + await text("#l1") + ")");
+await p.click("#bA"); await stick(0);
+ok((await cls("#dXf")) === "ok" && (await cls("#dMf")) === "bad" && /Registra/.test(await text("#bA")) && /Ancora rosso/.test(await text("#l1")), "Max sistemato ma min ancora rosso: niente «Torna al confronto»");
 await shot("regola-dx");
+await stick(1); await p.click("#bA"); await stick(0);
+ok((await cls("#dMf")) === "ok" && /Torna al confronto/.test(await text("#bA")) && /Tutto verde/.test(await text("#l1")), "Max e min verdi: «Torna al confronto»");
 await p.click("#bA");
-ok(await until(() => window.RZA.V[0] === 12), "«Torna al confronto»: di nuovo la diretta, registrazioni azzerate");
-await stick(1); await p.click("#bA"); await stick(-1); await p.click("#bA"); await p.waitForTimeout(400); await stick(0); await p.click("#bA");
-ok(await until(() => window.RZA.view === "res"), "nuovo Risultato");
-await p.waitForTimeout(1800);
-ok((await p.getAttribute("#rXf", "class")) === "ok" && (await p.getAttribute("#rNf", "class")) === "ok" && !(await p.isVisible("#rFix")), "ora SX e DX uguali: tutto verde, niente «Correggi»");
-await p.evaluate(() => { window.RZA.fake.auto = false; window.RZA.fake.stick = 0; });
+ok(await until(() => window.RZA.view === "res"), "Torna al confronto: Risultato");
+await p.waitForTimeout(1300);
+ok((await p.getAttribute("#rXf", "class")) === "ok" && (await p.getAttribute("#rNf", "class")) === "ok" && !(await p.isVisible("#rFix")) && !(await p.isVisible("#redM")),
+  "Risultato coi valori NUOVI della DX: tutto verde, niente finestra (" + await text("#rXd") + " / " + await text("#rNd") + ")");
 await p.click("#rSave"); await p.fill("#svModel", "Pike Precision 2"); await p.click("#svSup button[data-sup='0']"); await p.click("#svOk"); await p.click("#msgOk");
 { const r = await p.evaluate(() => window.RZA.csvRow(window.RZA.rows[window.RZA.rows.length - 1])).then(x => x.split(";"));
-  ok(r[4] === "Alettoni" && /^34,[12]\d$/.test(r[6]) && /^34,[12]\d$/.test(r[7]) && r[12] === "", "salvata come il hub (zero DX vuoto): " + r.join(";")); }
+  ok(r[4] === "Alettoni" && /^34,[12]\d$/.test(r[6]) && /^34,[12]\d$/.test(r[7]) && /^-20,[78]\d$/.test(r[10]) && r[12] === "", "Salva dopo la correzione: valori nuovi della DX (" + r.join(";") + ")"); }
+// caso 3: un solo valore rosso (il Max) → basta registrare quello
+await p.click("#rMenu"); await until(() => window.RZA.V[0] === 1);
+await p.evaluate(() => { window.RZA.fake.gain = 0.93; });
+await p.click("#bC"); await until(() => window.RZA.pop === "dirok"); await p.click("#popA"); await until(() => window.RZA.V[0] === 12 && !window.RZA.pop);
+await stick(-1); await p.click("#bA"); await p.waitForTimeout(300);     // SX min, DX Max (corto: rosso)
+await p.evaluate(() => { window.RZA.fake.gain = 1; });
+await stick(1); await p.click("#bA"); await p.waitForTimeout(300);      // SX Max, DX min giusto
+await stick(0); await p.click("#bA");
+ok(await until(() => window.RZA.view === "res"), "secondo Risultato");
+await p.waitForTimeout(1300);
+ok((await p.getAttribute("#rXf", "class")) === "bad" && (await p.getAttribute("#rNf", "class")) === "ok" && await p.isVisible("#redM"), "rosso solo il Max: finestra «Differenze rosse»");
+await p.click("#redB"); await p.click("#redB");
+ok(await until(() => window.RZA.V[0] === 14), "Correggi DX");
+await stick(-1); await p.click("#bA"); await stick(0);
+ok(/Torna al confronto/.test(await text("#bA")) && (await cls("#dMd")) === "gr", "registrato solo il Max (min di prima verde): già «Torna al confronto»");
+await p.click("#bA");
+ok(await until(() => window.RZA.view === "res"), "Risultato");
+await p.waitForTimeout(1300);
+ok((await p.getAttribute("#rXf", "class")) === "ok" && !(await p.isVisible("#redM")), "Max corretto, min com'era: tutto verde");
+await p.click("#rMenu"); await until(() => window.RZA.V[0] === 1);
+await p.evaluate(() => { window.RZA.fake.auto = false; window.RZA.fake.stick = 0; });
 await goHome(); await p.click("#hSetup"); await p.click(".acc-h[data-acc=dual]");
 ok(/collegata · batteria 72%/.test(await text("#dualSt")) && await p.inputValue("#pNcor") === "3" && await p.inputValue("#pAtol") === "0.30", "Set up: stato della DX, corse 3, tolleranza 0,30");
 await p.click("#vSetup [data-lang=en]"); ok(/Two sensors/.test(await text("#vSetup")), "testi in inglese"); await p.click("#vSetup [data-lang=it]");
