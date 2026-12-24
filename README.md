@@ -20,7 +20,7 @@ Fa le stesse cose del hub RZ Hub (pagine 12–15 del display):
 |---|---|---|---|
 | **Single sensor** | V1.x – V2.x | una XIAO: SX poi DX | ultima: V2.0, ramo GitHub **`v2-single-sensor`** |
 | **Dual sensor** | V3.x | in più: due XIAO («RZXiao-SX» + «RZXiao-DX») in diretta; la modalità a 1 sensore resta | ultima: V3.1 (chiusa il 22/12/2026) |
-| **Dual sensor** (correzione come il hub) | V4.x | come la V3, con la correzione di un lato del hub V20.5 | ramo `main`: **V4.0** (serve il firmware RZXiao **V3.4** su tutte e due le XIAO) |
+| **Dual sensor** (correzione come il hub) | V4.x | come la V3, con la correzione di un lato del hub V20.5 | ramo `main`: **V4.0**, provata con le XIAO vere il 24/12/2026 (serve il firmware RZXiao **V3.4** su tutte e due le XIAO) |
 
 ## Due sensori (dalla V3.0)
 Con la XIAO DX accesa e collegata alla SX il **Goniometro** mostra due quadranti uno di fronte all'altro (V3.1) e nel menu compare

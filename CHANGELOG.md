@@ -8,6 +8,7 @@
   - **«Torna al confronto»** solo con almeno un valore nuovo e Max e min verdi (dove non si è registrato vale il valore di prima): manda `blu`, il Risultato mostra **e salva** i valori nuovi; se fosse ancora rosso la finestra si riapre. **«Annulla»** (prima di registrare) torna al Risultato com'era, **«Ripeti»** cancella i valori nuovi.
   - In più rispetto al hub: le correzioni fatte prima restano (la regolazione parte dal Risultato mostrato, non dai valori della XIAO).
 - Prove `node tests/run.mjs`: tutte passate (due valori rossi, un solo rosso, valore registrato ancora rosso, Annulla, Ripeti, Salva coi valori nuovi).
+- **Provata da Roberto con le due XIAO vere il 24/12/2026: riuscita.**
 - File: `index.html` V4.0, `sw.js` (CACHE `rz-angle-v4.0`), `tests/run.mjs` V4.0, `GUIDA.md` V2.0, `RZ-Angle-Guida-V4.pdf` (prima `…-V3.pdf`), `README.md`.
 
 ## GUIDA V1.0 — 22 dicembre 2026 · chiusura della revisione V3 «Dual sensor»
